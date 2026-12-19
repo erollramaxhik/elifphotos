@@ -115,7 +115,7 @@ b {
 }
 .hero {
   height: 100svh;
-  min-height: 540px;
+  height: 100dvh;
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -450,8 +450,26 @@ form button:hover {
   .tools {
     gap: 18px;
   }
-  .hero {
-    min-height: 480px;
+}
+@media (max-height: 540px) {
+  header {
+    height: 72px;
+  }
+  .sound {
+    top: 26px;
+  }
+  article {
+    bottom: 25%;
+  }
+  article h1 {
+    font-size: min(12vw, 16vh);
+    margin: 9px 0 14px;
+  }
+  .deck {
+    bottom: 4%;
+  }
+  .strip img {
+    height: 10vh;
   }
 }
 @media (prefers-reduced-motion: reduce) {

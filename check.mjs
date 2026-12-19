@@ -22,6 +22,12 @@ try {
     await p.setViewportSize({ width, height });
     await p.goto("/");
     await p.waitForTimeout(1700);
+    assert.equal(await p.locator("footer").count(), 0);
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight,
+      ),
+    );
     await p.screenshot({ path: name + ".jpg" });
     console.log(
       name,

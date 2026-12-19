@@ -325,12 +325,14 @@ export default function Gallery({
           )}
         </main>
       )}
-      <footer>
-        {(page === "photo" ? [p] : items).some((a) => a.id.length === 1) && (
-          <span>Demo photography · Unsplash</span>
-        )}
-        <Link href="/privacy">Privacy</Link>
-      </footer>
+      {!(movie && p) && (
+        <footer>
+          {(page === "photo" ? [p] : items).some((a) => a.id.length === 1) && (
+            <span>Demo photography · Unsplash</span>
+          )}
+          <Link href="/privacy">Privacy</Link>
+        </footer>
+      )}
     </>
   );
 }
