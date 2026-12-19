@@ -58,7 +58,13 @@ export default function Gallery({
     p = page === "photo" ? list.find((a) => a.id === id)! : items[i];
   useEffect(() => {
     save(JSON.parse(localStorage.saved || "[]"));
-  }, []);
+    if (
+      home &&
+      s.slideAuto &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      run(true);
+  }, [home, s.slideAuto]);
   useEffect(() => {
     if (!movie || !n) return;
     function key(e: KeyboardEvent) {
@@ -68,12 +74,18 @@ export default function Gallery({
       if (e.key === "Escape") view("Masonry");
     }
     window.addEventListener("keydown", key);
-    const t = play ? setInterval(() => go((x) => x + 1), 6000) : undefined;
+    const t =
+      play && n > 1
+        ? setTimeout(
+            () => go((x) => x + 1),
+            (home ? Number(s.slideSeconds) : 6) * 1000,
+          )
+        : undefined;
     return () => {
-      clearInterval(t);
+      clearTimeout(t);
       window.removeEventListener("keydown", key);
     };
-  }, [n, movie, play]);
+  }, [n, movie, play, index, home, s.slideSeconds]);
   function card(a: Photo) {
     return (
       <Link key={a.id} href={"/photo/" + a.id}>
@@ -134,9 +146,26 @@ export default function Gallery({
               {p.category}
             </small>
             <h1>{p.title}</h1>
-            <Link className="discover" href={"/photo/" + p.id}>
-              View photograph <ArrowUpRight size={18} />
-            </Link>
+            {home && s.heroTarget === "play" ? (
+              <button className="discover" onClick={() => run(!play)}>
+                {play ? "Pause slideshow" : s.heroLabel}
+                {play ? <Pause size={18} /> : <Play size={18} />}
+              </button>
+            ) : (
+              <Link
+                className="discover"
+                href={
+                  home && s.heroTarget === "explore"
+                    ? "/explore"
+                    : home && s.heroTarget === "collections"
+                      ? "/collections"
+                      : "/photo/" + p.id
+                }
+              >
+                {home ? s.heroLabel : "View photograph"}{" "}
+                <ArrowUpRight size={18} />
+              </Link>
+            )}
           </article>
           <div className="deck">
             <button aria-label="Previous" onClick={() => go(i + n - 1)}>
@@ -154,7 +183,8 @@ export default function Gallery({
             </div>
             <button
               className="auto"
-              aria-label={play ? "Pause" : "Play"}
+              aria-label={play ? "Pause" : home ? s.startLabel : "Play"}
+              title={play ? "Pause" : home ? s.startLabel : "Play"}
               onClick={() => run(!play)}
             >
               {play ? <Pause size={16} /> : <Play size={16} />}

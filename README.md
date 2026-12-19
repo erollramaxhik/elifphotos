@@ -13,3 +13,4 @@ Open /admin on the local server. Library supports search, filtering, display ord
 Music accepts one active MP3, M4A (AAC), WAV or Ogg file up to 20 MB. Preview, supply title and credits, adjust starting volume, looping and autoplay, then save. Visitors can override volume or mute. A blocked autoplay request leaves a play control. Original uploads and replaced tracks stay on disk or in the private bucket. Review storage usage manually.
 
 The test suite changes settings and saves test uploads. Run only on an isolated disposable server. Set TEST_URL and ADMIN_PASSWORD for the test process if using a separate server.
+In Settings, Homepage slideshow controls automatic start, seconds between photos (2–120), Play tooltip, and the main button label and action. Automatic start respects reduced motion. The default is manual play at six seconds per slide.

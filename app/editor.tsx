@@ -444,6 +444,59 @@ export default function Editor({
           <Music s={s} key={s.track} save={save} busy={busy} />
         ) : (
           <form action={save} className="prefs">
+            <h2>Homepage slideshow</h2>
+            <label className="toggle">
+              Start slideshow automatically
+              <input
+                name="slideAuto"
+                type="checkbox"
+                defaultChecked={!!s.slideAuto}
+              />
+            </label>
+            <label>
+              Seconds between photos
+              <input
+                name="slideSeconds"
+                type="number"
+                min="2"
+                max="120"
+                required
+                defaultValue={s.slideSeconds}
+              />
+            </label>
+            <label>
+              Play icon tooltip
+              <input
+                name="startLabel"
+                required
+                maxLength={24}
+                defaultValue={s.startLabel}
+              />
+            </label>
+            <div className="pair">
+              <label>
+                Main button text
+                <input
+                  name="heroLabel"
+                  required
+                  maxLength={32}
+                  defaultValue={s.heroLabel}
+                />
+              </label>
+              <label>
+                Button action
+                <select name="heroTarget" defaultValue={s.heroTarget}>
+                  <option value="photo">Open photograph</option>
+                  <option value="explore">Explore gallery</option>
+                  <option value="collections">View collections</option>
+                  <option value="play">Start slideshow</option>
+                </select>
+              </label>
+            </div>
+            <span>
+              Visitors who prefer reduced motion can start the slideshow
+              manually. Music has separate playback settings.
+            </span>
             <h2>Portfolio details</h2>
             <label>
               Website name

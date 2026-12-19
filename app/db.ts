@@ -29,6 +29,11 @@ export const defaults = {
   volume: "35",
   autoplay: "",
   motion: "Balanced",
+  slideSeconds: "6",
+  slideAuto: "",
+  startLabel: "Play",
+  heroLabel: "View photograph",
+  heroTarget: "photo",
 };
 export const settings = cache(async function settings() {
   if (cloud) {

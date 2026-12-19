@@ -92,6 +92,32 @@ try {
     await p.screenshot({ path: "data/" + name + ".jpg" });
   }
   await click("Collections");
+  await click("Settings");
+  await p.locator("[name=slideSeconds]").fill("2");
+  await p.locator("[name=slideAuto]").check();
+  await p.locator("[name=heroLabel]").fill("Begin");
+  await p.locator("[name=heroTarget]").selectOption("play");
+  await p.locator("[name=startLabel]").fill("Start show");
+  await p.screenshot({ path: "data/slideshow-settings.jpg" });
+  await click("Save settings");
+  await p.getByText("Settings saved").waitFor();
+  const slides = await browser.newPage({
+    baseURL,
+    reducedMotion: "no-preference",
+  });
+  await slides.goto("/");
+  await slides.getByText("Pause slideshow").waitFor({ timeout: 2000 });
+  await slides
+    .getByRole("heading", { name: "Highlands" })
+    .waitFor({ timeout: 3500 });
+  await slides.getByText("Pause slideshow").click();
+  await slides.getByTitle("Start show").waitFor();
+  await slides.emulateMedia({ reducedMotion: "reduce" });
+  await slides.reload();
+  await slides.getByText("Begin").click();
+  await slides.getByText("Pause slideshow").waitFor({ timeout: 2000 });
+  await slides.close();
+  await click("Collections");
   await click("Rename Architecture");
   await p.locator("[name=collection]").fill("Structures");
   await click("Save collection");

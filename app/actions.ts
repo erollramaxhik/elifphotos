@@ -128,6 +128,11 @@ export async function act(f: FormData) {
       "about",
       "tagline",
       "motion",
+      "slideAuto",
+      "slideSeconds",
+      "startLabel",
+      "heroLabel",
+      "heroTarget",
       "favorites",
       "likes",
     ];
@@ -219,6 +224,17 @@ export async function act(f: FormData) {
       }
     }
     if (op === "settings") {
+      const seconds = Number(get("slideSeconds"));
+      if (!Number.isInteger(seconds) || seconds < 2 || seconds > 120)
+        return "Choose a whole number from 2 to 120 seconds.";
+      if (
+        !get("startLabel") ||
+        get("startLabel").length > 24 ||
+        !get("heroLabel") ||
+        get("heroLabel").length > 32 ||
+        !["photo", "explore", "collections", "play"].includes(get("heroTarget"))
+      )
+        return "Check the homepage labels and action.";
       if (!get("name")) return "Website name is required.";
       if (api) {
         const { error } = await api
