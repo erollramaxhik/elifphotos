@@ -19,6 +19,7 @@ try {
         .locator(".routeLens")
         .getByText("Loading " + name)
         .waitFor({ timeout: 3000 });
+      await p.waitForTimeout(330);
       await p.screenshot({ path: "data/" + width + name + ".jpg" });
       await p.locator("h1").filter({ hasText: name.toLowerCase() }).waitFor();
       await p.locator(".routeLens").waitFor({ state: "detached" });
