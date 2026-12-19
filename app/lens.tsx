@@ -1,6 +1,7 @@
 "use client";
 import { useLinkStatus } from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function ApertureLoader({ title }: { title: string }) {
   return (
@@ -35,9 +36,66 @@ export function ApertureLoader({ title }: { title: string }) {
     </div>
   );
 }
-export function PendingPhoto() {
+export function PendingPhoto({ title = "photograph" }: { title?: string }) {
   const { pending } = useLinkStatus();
-  return pending ? <ApertureLoader title="photograph" /> : null;
+  return pending
+    ? createPortal(
+        <div className="routeLens">
+          <ApertureLoader title={title} />
+        </div>,
+        document.body,
+      )
+    : null;
+}
+
+// Reserve the exact display ratio of the bundled WebP previews before network I/O.
+const heights = [466, 466, 466, 876, 466, 465, 466, 417, 1050, 466];
+export function Preview({
+  id,
+  url,
+  alt,
+  priority = false,
+}: {
+  id: string;
+  url: string;
+  alt: string;
+  priority?: boolean;
+}) {
+  const [state, set] = useState<"waiting" | "ready" | "failed">("waiting");
+  const height = heights[Number(id)];
+  return (
+    <div
+      className={"previewFrame " + state}
+      style={{ aspectRatio: height ? "700 / " + height : "3 / 2" }}
+      aria-busy={state === "waiting"}
+    >
+      <img
+        alt={alt}
+        src={url}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        onLoad={async (e) => {
+          const image = e.currentTarget;
+          try {
+            await image.decode();
+          } catch {
+            if (!image.naturalWidth) {
+              set("failed");
+              return;
+            }
+          }
+          set("ready");
+        }}
+        onError={() => set("failed")}
+      />
+      {state === "waiting" && (
+        <div aria-hidden="true">
+          <ApertureLoader title="photo" />
+        </div>
+      )}
+      {state === "failed" && <span>Preview unavailable</span>}
+    </div>
+  );
 }
 export function Frame({
   url,

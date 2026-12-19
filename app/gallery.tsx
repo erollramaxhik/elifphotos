@@ -1,5 +1,5 @@
 "use client";
-import { Frame, ApertureLoader, PendingPhoto } from "./lens";
+import { Frame, ApertureLoader, PendingPhoto, Preview } from "./lens";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -23,7 +23,7 @@ const src = (p: Photo, small = false) =>
     ? small
       ? "/t" + p.id + ".webp"
       : "/" + p.id + ".jpg"
-    : "/media/" + p.id;
+    : "/media/" + p.id + (small ? "?preview=1" : "");
 const num = (i: number) => String(i).padStart(2, "0");
 export default function Gallery({
   list,
@@ -142,10 +142,15 @@ export default function Gallery({
       window.removeEventListener("keydown", key);
     };
   }, [n, movie, play, index, home, s.slideSeconds, loading]);
-  function card(a: Photo) {
+  function card(a: Photo, position: number) {
     return (
       <Link key={a.id} href={"/photo/" + a.id}>
-        <img loading="lazy" src={src(a, true)} alt={a.alt} />
+        <Preview
+          id={a.id}
+          url={src(a, true)}
+          alt={a.alt}
+          priority={position < 3}
+        />
         <span>{a.title}</span>
         <PendingPhoto />
       </Link>
@@ -168,12 +173,16 @@ export default function Gallery({
               href={x === "Home" ? "/" : "/" + x.toLowerCase()}
             >
               {x}
+              {["Home", "Explore", "Collections"].includes(x) && (
+                <PendingPhoto title={x} />
+              )}
             </Link>
           ))}
         </nav>
         {s.favorites && (
           <Link className="favorites" aria-label="Favorites" href="/favorites">
             <Bookmark size={20} />
+            <PendingPhoto title="favorites" />
             {fav.length || ""}
           </Link>
         )}
@@ -249,13 +258,14 @@ export default function Gallery({
                   aria-pressed={i === k}
                   onClick={() => go(k)}
                 >
-                  <img loading="lazy" src={src(a, true)} alt="" />
+                  <Preview id={a.id} url={src(a, true)} alt="" />
                 </button>
               ))}
             </div>
             {home ? (
               <Link aria-label="Explore gallery" href="/explore">
                 <LayoutGrid />
+                <PendingPhoto title="gallery" />
               </Link>
             ) : (
               <button aria-label="Exit cinema" onClick={() => view("Masonry")}>
@@ -358,7 +368,7 @@ export default function Gallery({
                 </p>
               ) : page === "collections" && !id ? (
                 <div className="grid">
-                  {s.categories.split(",").map((x) => {
+                  {s.categories.split(",").map((x, position) => {
                     const a = list.find((z) => z.category === x);
                     return (
                       a && (
@@ -366,8 +376,14 @@ export default function Gallery({
                           key={x}
                           href={"/collections/" + encodeURIComponent(x)}
                         >
-                          <img alt={a.alt} src={src(a, true)} />
+                          <Preview
+                            id={a.id}
+                            alt={a.alt}
+                            url={src(a, true)}
+                            priority={position < 3}
+                          />
                           {x}
+                          <PendingPhoto title={x} />
                         </Link>
                       )
                     );
