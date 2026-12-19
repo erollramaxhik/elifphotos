@@ -667,3 +667,234 @@ aside .signature {
     animation: none;
   }
 }
+.studio :is(button, a):active:not(:disabled) {
+  transform: scale(0.965);
+  transition-duration: 60ms;
+  filter: brightness(1.24);
+}
+.studio :is(button, a):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.studio button:disabled {
+  cursor: wait;
+}
+.studio .routes [aria-current],
+.studio .filters [aria-pressed="true"] {
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.libraryActions,
+.destination,
+.uploadActions,
+.uploadSummary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+}
+.libraryActions .newCollection,
+.destination button {
+  padding: 12px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.libraryActions .newCollection:hover,
+.destination button:hover {
+  border-color: var(--gold);
+}
+.studio dialog[open] {
+  animation: studioOpen 0.2s ease-out;
+}
+@keyframes studioOpen {
+  from {
+    opacity: 0.2;
+    transform: translateY(9px) scale(0.985);
+  }
+}
+.studio .destination {
+  align-items: flex-end;
+}
+.destination label {
+  flex: 1;
+}
+.studio .uploadPanel {
+  gap: 15px;
+}
+.studio .uploadPanel .drop {
+  padding: 22px 10px;
+}
+.uploadSummary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  background: #1c1d20;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.uploadSummary span,
+.queueItem strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uploadSummary span {
+  text-align: right;
+  color: var(--gold);
+  font-size: 12px;
+}
+.uploadSummary progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--gold);
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #353638;
+}
+progress::-webkit-progress-value {
+  background: #efc897;
+  transition: width 0.2s;
+}
+.queue {
+  max-height: 29vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.queueItem {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.queueItem img {
+  width: 52px;
+  height: 46px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.queueItem span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.queueItem > svg {
+  color: var(--gold);
+}
+.uploadActions {
+  justify-content: flex-end;
+  position: sticky;
+  bottom: 0;
+  background: #131417;
+  padding: 8px 0;
+}
+.studio .uploadActions .primary {
+  position: static;
+}
+.studio .uploadActions button:not(.primary) {
+  padding: 8px;
+  color: var(--muted);
+}
+.studio .toast {
+  max-width: 90vw;
+  z-index: 12;
+  animation: studioOpen 0.2s ease-out;
+  overflow-wrap: anywhere;
+}
+.studio .thumb img,
+.studio .preview {
+  animation: studioOpen 0.3s ease;
+}
+.studio .workspace .alert {
+  margin-bottom: 18px;
+}
+@media (max-width: 650px) {
+  .workspace .heading:has(.newCollection) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .libraryActions {
+    width: 100%;
+    gap: 8px;
+  }
+  .libraryActions button {
+    flex: auto;
+  }
+  .destination {
+    gap: 6px;
+  }
+  .studio .destination button {
+    font-size: 12px;
+    padding: 12px 7px;
+    gap: 4px;
+  }
+  .studio .uploadActions .primary {
+    flex: 1;
+  }
+  .studio .uploadActions {
+    gap: 4px;
+  }
+  .studio .queueItem {
+    gap: 8px;
+  }
+  .studio .uploadActions button {
+    font-size: 12px;
+  }
+}
+.studio .smallPhoto,
+.studio .largePhoto {
+  display: grid;
+  place-items: center;
+  background: #101113;
+  color: var(--gold);
+  font-size: 12px;
+}
+.studio .smallPhoto {
+  position: absolute;
+  inset: 0;
+}
+.studio .largePhoto {
+  position: relative;
+  height: 210px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.studio .largePhoto img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.studio .largePhoto svg {
+  width: 28px;
+  height: 28px;
+}
+.studio .thumb:has(.smallPhoto) .flag + svg {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  fill: var(--gold);
+  color: var(--gold);
+}
+.studio .uploadActions .primary {
+  white-space: nowrap;
+}
+.studio .uploadActions button {
+  min-width: 0;
+}
+@media (max-width: 650px) {
+  .studio .uploadActions {
+    flex-wrap: wrap;
+  }
+  .studio .uploadActions .primary {
+    flex: 1 0 auto;
+  }
+}

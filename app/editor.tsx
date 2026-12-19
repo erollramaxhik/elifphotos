@@ -1,7 +1,9 @@
 "use client";
+import UploadPanel from "./upload-panel";
 import Music from "./music";
 import { Music2, LoaderCircle, CircleAlert } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Aperture,
   ArrowUpRight,
@@ -16,7 +18,6 @@ import {
   X,
   Check,
   Plus,
-  CloudUpload,
   Eye,
   EyeOff,
   ArrowRight,
@@ -33,8 +34,35 @@ const src = (p: Photo, full = false) =>
     ? full
       ? "/" + p.id + ".jpg"
       : "/t" + p.id + ".webp"
-    : "/media/" + p.id;
+    : "/media/" + p.id + (full ? "" : "?preview=1");
 const pages = ["Library", "Collections", "Music", "Settings"];
+function StudioImage({
+  photo,
+  full = false,
+}: {
+  photo: Photo;
+  full?: boolean;
+}) {
+  const [state, set] = useState("loading");
+  return (
+    <div className={full ? "largePhoto" : "smallPhoto"}>
+      {state === "loading" && (
+        <LoaderCircle aria-label="Loading photo" className="studioSpinner" />
+      )}
+      {state === "failed" ? (
+        <span>Preview unavailable</span>
+      ) : (
+        <img
+          src={src(photo, full)}
+          alt={photo.alt}
+          loading={full ? "eager" : "lazy"}
+          onLoad={() => set("ready")}
+          onError={() => set("failed")}
+        />
+      )}
+    </div>
+  );
+}
 export default function Editor({
   cloud,
   ok,
@@ -56,9 +84,9 @@ export default function Editor({
     [busy, wait] = useState(""),
     [notice, notify] = useState(""),
     [visible, reveal] = useState(false);
-  const [files, queue] = useState<File[]>([]);
-  const modal = useRef<HTMLDialogElement>(null),
-    cancel = useRef(false);
+  const modal = useRef<HTMLDialogElement>(null);
+  const router = useRouter(),
+    [refreshing, transition] = useTransition();
   const cats = s.categories.split(","),
     photo = list.find((p) => p.id === panel);
   const matches = list.filter(
@@ -92,7 +120,6 @@ export default function Editor({
     warn("");
     notify("");
     show(id);
-    queue([]);
   }
   function change(i: number) {
     page(i);
@@ -132,58 +159,49 @@ export default function Editor({
     }
     wait("");
   }
+  function submitForm(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    const form = new FormData(
+      e.currentTarget,
+      (e.nativeEvent as SubmitEvent).submitter,
+    );
+    void save(form);
+  }
   async function save(f: FormData) {
     warn("");
     notify("");
-    wait("Saving…");
+    const op = f.get("op");
+    wait(
+      op === "logout"
+        ? "Signing out…"
+        : op === "deleteCollection"
+          ? "Removing…"
+          : op === "collection" && panel === "new"
+            ? "Creating…"
+            : "Saving…",
+    );
     try {
-      const op = f.get("op");
-      if (op === "upload") {
-        cancel.current = false;
-        const failed: File[] = [],
-          errors: string[] = [];
-        for (const [i, file] of files.entries()) {
-          if (cancel.current) {
-            failed.push(file);
-            continue;
-          }
-          wait("Uploading " + (i + 1) + " of " + files.length);
-          const data = new FormData();
-          data.set("op", "upload");
-          data.set("file", file);
-          const e = file.size > 20971520 ? "Over 20 MB" : await act(data);
-          if (e) {
-            failed.push(file);
-            errors.push(file.name + " · " + e);
-          }
-        }
-        reset();
-        choose("Draft");
-        if (failed.length) {
-          queue(failed);
-          warn(errors.join(" / ") || "Remaining uploads paused.");
-          return;
-        }
-        notify("Imported into drafts");
-      } else {
-        const e = await act(f);
-        if (e) {
-          warn(e);
-          return;
-        }
-        if (op === "music") notify("Music saved");
-        else if (op === "logout") change(0);
-        else
-          notify(
-            op === "edit"
-              ? "Photograph saved"
-              : op === "collection"
-                ? "Collections updated"
-                : "Settings saved",
-          );
+      const e = await act(f);
+      if (e) {
+        warn(e);
+        return;
       }
+      if (op === "music") notify("Music saved");
+      else if (op === "logout") change(0);
+      else if (op === "collection" && panel === "new") {
+        change(1);
+        notify("Collection created · " + f.get("collection"));
+      } else if (op === "deleteCollection") notify("Collection removed");
+      else
+        notify(
+          op === "edit"
+            ? "Photograph saved"
+            : op === "collection"
+              ? "Collections updated"
+              : "Settings saved",
+        );
       show("");
-      queue([]);
     } catch {
       warn("Unable to save. Check your connection and try again.");
     } finally {
@@ -280,6 +298,7 @@ export default function Editor({
           {[Images, Layers, Music2, SlidersHorizontal].map((Icon, i) => (
             <button
               key={i}
+              disabled={!!busy}
               aria-current={tab === i ? "page" : undefined}
               onClick={() => change(i)}
             >
@@ -292,10 +311,19 @@ export default function Editor({
           <a href="/" target="_blank" rel="noopener">
             View portfolio <ArrowUpRight />
           </a>
-          <form action={save}>
-            <button name="op" value="logout" aria-label="Sign out">
-              <LogOut />
-              <span>Sign out</span>
+          <form onSubmit={submitForm}>
+            <button
+              disabled={!!busy}
+              name="op"
+              value="logout"
+              aria-label="Sign out"
+            >
+              {busy === "Signing out…" ? (
+                <LoaderCircle className="studioSpinner" />
+              ) : (
+                <LogOut />
+              )}
+              <span>{busy === "Signing out…" ? busy : "Sign out"}</span>
             </button>
           </form>
         </div>
@@ -309,20 +337,35 @@ export default function Editor({
             </h1>
           </div>
           {tab < 2 && (
-            <button
-              className="primary"
-              onClick={() => open(tab ? "new" : "upload")}
-            >
-              {tab ? <Plus /> : <Upload />}
-              {tab ? "New collection" : "Upload"}
-            </button>
+            <div className="libraryActions">
+              {tab === 0 && (
+                <button className="newCollection" onClick={() => open("new")}>
+                  <Plus />
+                  New collection
+                </button>
+              )}
+              <button
+                className="primary"
+                onClick={() => open(tab ? "new" : "upload")}
+              >
+                {tab ? <Plus /> : <Upload />}
+                {tab ? "New collection" : "Upload"}
+              </button>
+            </div>
           )}
         </div>
-        {notice && (
+        {refreshing && !panel ? (
           <div role="status" className="toast">
-            <Check />
-            {notice}
+            <LoaderCircle className="studioSpinner" />
+            Updating library…
           </div>
+        ) : (
+          notice && (
+            <div role="status" className="toast">
+              <Check />
+              {notice}
+            </div>
+          )
         )}
         {!panel && feedback}
         {tab === 0 ? (
@@ -387,7 +430,7 @@ export default function Editor({
                   onClick={() => open(p.id)}
                 >
                   <div className="thumb">
-                    <img src={src(p)} alt={p.alt} loading="lazy" />
+                    <StudioImage photo={p} />
                     <span className={"flag " + p.status}>{p.status}</span>
                     {!!p.featured && <Star aria-label="Featured" />}
                   </div>
@@ -423,7 +466,11 @@ export default function Editor({
                     }}
                   >
                     <div className="thumb">
-                      {a[0] ? <img src={src(a[0])} alt="" /> : <Layers />}
+                      {a[0] ? (
+                        <StudioImage key={a[0].id} photo={a[0]} />
+                      ) : (
+                        <Layers />
+                      )}
                     </div>
                     <div className="caption">
                       <strong>{c}</strong>
@@ -443,7 +490,7 @@ export default function Editor({
         ) : tab === 2 ? (
           <Music s={s} key={s.track} save={save} busy={busy} />
         ) : (
-          <form action={save} className="prefs">
+          <form onSubmit={submitForm} className="prefs">
             <h2>Homepage slideshow</h2>
             <label className="toggle">
               Start slideshow automatically
@@ -555,145 +602,133 @@ export default function Editor({
             <X />
           </button>
         </div>
-        {panel && (
-          <form key={panel} action={save}>
-            {photo ? (
-              <>
-                <img
-                  className="preview"
-                  src={src(photo, true)}
-                  alt={photo.alt}
-                />
-                <input type="hidden" name="id" value={photo.id} />
-                <label>
-                  Title
-                  <input required name="title" defaultValue={photo.title} />
-                </label>
-                <div className="pair">
+        {panel === "upload" ? (
+          <UploadPanel
+            cats={cats}
+            initial={category || cats[0]}
+            busy={busy}
+            wait={wait}
+            finish={(count, c) => {
+              transition(() => router.refresh());
+              change(0);
+              choose("Draft");
+              group(c);
+              show("");
+              notify(
+                count +
+                  (count === 1 ? " draft saved · " : " drafts saved · ") +
+                  c,
+              );
+            }}
+          />
+        ) : (
+          panel && (
+            <form key={panel} onSubmit={submitForm}>
+              {photo ? (
+                <>
+                  <StudioImage photo={photo} full />
+                  <input type="hidden" name="id" value={photo.id} />
                   <label>
-                    Collection
-                    <select name="category" defaultValue={photo.category}>
-                      {cats.map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
+                    Title
+                    <input required name="title" defaultValue={photo.title} />
                   </label>
-                  <label>
-                    Status
-                    <select name="status" defaultValue={photo.status}>
-                      {states.map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <label className="toggle">
-                  Feature on homepage
-                  <input
-                    type="checkbox"
-                    name="featured"
-                    defaultChecked={!!photo.featured}
-                  />
-                </label>
-                <label>
-                  Alt text
-                  <textarea name="alt" required defaultValue={photo.alt} />
-                </label>
-                <label>
-                  Story
-                  <textarea rows={3} name="story" defaultValue={photo.story} />
-                </label>
-                <label>
-                  Camera & capture details
-                  <textarea name="details" defaultValue={photo.details} />
-                </label>
-                <label>
-                  Display order
-                  <input
-                    type="number"
-                    required
-                    name="rank"
-                    defaultValue={photo.rank}
-                  />
-                </label>
-                {feedback}
-                {submit("edit", "Save photograph")}
-              </>
-            ) : panel === "upload" ? (
-              <>
-                <label
-                  className="drop"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (!busy) queue(Array.from(e.dataTransfer.files));
-                  }}
-                >
-                  <CloudUpload />
-                  Drop photos here or browse
-                  <input
-                    disabled={!!busy}
-                    type="file"
-                    multiple
-                    name="images"
-                    accept="image/jpeg,image/png,image/webp,image/avif"
-                    onChange={(e) => {
-                      queue(Array.from(e.target.files || []));
-                      e.target.value = "";
-                    }}
-                  />
-                  <span>JPEG, PNG, WebP or AVIF · 20 MB each</span>
-                </label>
-                <span>Imports stay in Draft until you publish them.</span>
-                {files.map((file, i) => (
-                  <div className="file" key={i}>
-                    {file.name}
-                    <button
-                      type="button"
-                      disabled={!!busy}
-                      aria-label={"Remove " + file.name}
-                      onClick={() => queue(files.filter((_, j) => i !== j))}
-                    >
-                      <X />
-                    </button>
+                  <div className="pair">
+                    <label>
+                      Collection
+                      <select name="category" defaultValue={photo.category}>
+                        {cats.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Status
+                      <select name="status" defaultValue={photo.status}>
+                        {states.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
-                ))}
-                {feedback}
-                {!!files.length && submit("upload", "Import photographs")}
-                {busy && (
-                  <button type="button" onClick={() => (cancel.current = true)}>
-                    Stop after current file
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <input type="hidden" name="previous" value={panel.slice(4)} />
-                <label>
-                  Collection name
-                  <input
-                    name="collection"
-                    required
-                    maxLength={80}
-                    defaultValue={panel.slice(4)}
-                  />
-                </label>
-                {panel !== "new" && (
-                  <span>Renaming updates all assigned photographs.</span>
-                )}
-                {feedback}
-                {submit("collection", "Save collection")}
-                {panel !== "new" &&
-                  cats.length > 1 &&
-                  !list.some((p) => p.category === panel.slice(4)) && (
-                    <button name="op" value="deleteCollection">
-                      <Trash2 />
-                      Remove empty collection
-                    </button>
+                  <label className="toggle">
+                    Feature on homepage
+                    <input
+                      type="checkbox"
+                      name="featured"
+                      defaultChecked={!!photo.featured}
+                    />
+                  </label>
+                  <label>
+                    Alt text
+                    <textarea name="alt" required defaultValue={photo.alt} />
+                  </label>
+                  <label>
+                    Story
+                    <textarea
+                      rows={3}
+                      name="story"
+                      defaultValue={photo.story}
+                    />
+                  </label>
+                  <label>
+                    Camera & capture details
+                    <textarea name="details" defaultValue={photo.details} />
+                  </label>
+                  <label>
+                    Display order
+                    <input
+                      type="number"
+                      required
+                      name="rank"
+                      defaultValue={photo.rank}
+                    />
+                  </label>
+                  {feedback}
+                  {submit("edit", "Save photograph")}
+                </>
+              ) : (
+                <>
+                  <input type="hidden" name="previous" value={panel.slice(4)} />
+                  <label>
+                    Collection name
+                    <input
+                      name="collection"
+                      required
+                      maxLength={80}
+                      defaultValue={panel.slice(4)}
+                    />
+                  </label>
+                  {panel === "new" ? (
+                    <span>
+                      Upload drafts here or assign existing photos in the
+                      library. The collection appears on your site once it has a
+                      published photo.
+                    </span>
+                  ) : (
+                    <span>Renaming updates all assigned photographs.</span>
                   )}
-              </>
-            )}
-          </form>
+                  {feedback}
+                  {submit("collection", "Save collection")}
+                  {panel !== "new" &&
+                    cats.length > 1 &&
+                    !list.some((p) => p.category === panel.slice(4)) && (
+                      <button
+                        disabled={!!busy}
+                        name="op"
+                        value="deleteCollection"
+                      >
+                        {busy === "Removing…" ? (
+                          <LoaderCircle className="studioSpinner" />
+                        ) : (
+                          <Trash2 />
+                        )}
+                        Remove empty collection
+                      </button>
+                    )}
+                </>
+              )}
+            </form>
+          )
         )}
       </dialog>
     </div>

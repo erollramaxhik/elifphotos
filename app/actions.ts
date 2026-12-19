@@ -1,10 +1,9 @@
 "use server";
-import { cloud, studio, uploadCloud } from "./cloud";
+import { cloud, studio } from "./cloud";
 import { admin, db, settings } from "./db";
 import { cookies } from "next/headers";
-import { randomUUID, createHash } from "crypto";
-import sharp from "sharp";
-import exifr from "exifr";
+import { randomUUID } from "crypto";
+
 import { mkdir, writeFile } from "fs/promises";
 import { revalidatePath } from "next/cache";
 export async function act(f: FormData) {
@@ -248,76 +247,6 @@ export async function act(f: FormData) {
         get("details"),
         id,
       );
-    if (op === "upload") {
-      const file = f.get("file");
-      if (!(file instanceof File) || file.size > 20971520)
-        return "Choose an image under 20 MB.";
-      try {
-        const b = Buffer.from(await file.arrayBuffer()),
-          hash = createHash("sha256").update(b).digest("hex");
-        if (!api && db.prepare("select id from photos where id=?").get(hash))
-          return "Duplicate image";
-        const img = sharp(b, { limitInputPixels: 60000000 });
-        if (
-          !["jpeg", "png", "webp", "heif"].includes(
-            (await img.metadata()).format || "",
-          )
-        )
-          return "Unsupported format";
-        const meta = await exifr
-          .parse(b, [
-            "Model",
-            "LensModel",
-            "ISO",
-            "FNumber",
-            "FocalLength",
-            "ExposureTime",
-            "DateTimeOriginal",
-          ])
-          .catch(() => null);
-        const display = await img
-          .rotate()
-          .resize({ width: 3200, withoutEnlargement: true })
-          .webp({ quality: 92 })
-          .toBuffer();
-        if (api) {
-          const error = await uploadCloud(
-            api,
-            hash,
-            b,
-            display,
-            file.name,
-            (await settings()).categories.split(",")[0],
-            Object.entries(meta || {})
-              .map(([k, v]) => k + " " + v)
-              .join(" · "),
-          );
-          if (error) return error;
-        } else {
-          await writeFile("data/" + hash + ".webp", display);
-          await writeFile("data/" + hash + ".original", b, {
-            flag: "wx",
-          }).catch((e) => {
-            if (e.code !== "EEXIST") throw e;
-          });
-          db.prepare("insert into photos values(?,?,?,?,?,?,?,?,?)").run(
-            hash,
-            file.name,
-            "",
-            (await settings()).categories.split(",")[0],
-            "",
-            "Draft",
-            0,
-            0,
-            Object.entries(meta || {})
-              .map(([k, v]) => k + " " + v)
-              .join(" · "),
-          );
-        }
-      } catch {
-        return "Image import failed.";
-      }
-    }
   }
   revalidatePath("/", "layout");
   return "";

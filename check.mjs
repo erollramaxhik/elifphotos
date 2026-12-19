@@ -46,7 +46,7 @@ try {
   await p.goto("/");
   await p.locator(".exposed .scene").waitFor();
   await click("Next");
-  await p.locator(".focusing").waitFor();
+  await p.locator(".hero > .focusing").waitFor();
   assert(await p.locator(".prior").isVisible());
   await p.waitForTimeout(420);
   await p.screenshot({ path: "data/loading.jpg" });
@@ -176,7 +176,16 @@ try {
   await click("Save collection");
   await p.getByRole("button", { name: "Rename Architecture" }).waitFor();
   await click("Library");
+  await click("New collection");
+  await p.locator("[name=collection]").fill("Night walks");
+  await click("Save collection");
+  await p.getByText("Collection created · Night walks").waitFor();
+  await p.getByRole("button", { name: /Night walks.*0 photographs/ }).click();
   await click("Upload");
+  assert.equal(
+    await p.locator(".destination select").inputValue(),
+    "Night walks",
+  );
   await p.locator("[name=images]").setInputFiles({
     name: "test.jpg",
     mimeType: "image/jpeg",
@@ -187,8 +196,32 @@ try {
       .resize(20)
       .toBuffer(),
   });
+  await p
+    .locator("dialog")
+    .getByRole("button", { name: "New collection" })
+    .click();
+  await p.locator("[name=collection]").fill("Film studies");
+  await click("Create collection");
+  await p.locator(".destination select").waitFor();
+  assert.equal(
+    await p.locator(".destination select").inputValue(),
+    "Film studies",
+  );
+  await p.route("**/api/studio/upload", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1300));
+    await route.continue();
+  });
   await click("Import photographs");
+  await p.locator(".uploadActions .studioSpinner").waitFor({ timeout: 500 });
+  await p.screenshot({ path: "data/upload-desktop.jpg" });
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.screenshot({ path: "data/upload-mobile.jpg" });
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await p.setViewportSize({ width: 1440, height: 900 });
   await click("Edit test.jpg");
+  assert.equal(await p.locator("[name=category]").inputValue(), "Film studies");
   const url = await p.locator("dialog img").getAttribute("src");
   assert.equal((await p.request.get(url)).status(), 200);
   await p.locator("[name=alt]").fill("Test image");
