@@ -1,6 +1,7 @@
 "use client";
+import { Frame, ApertureLoader, PendingPhoto } from "./lens";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Aperture,
   ArrowLeft,
@@ -56,6 +57,62 @@ export default function Gallery({
   const n = items.length,
     i = index % n || 0,
     p = page === "photo" ? list.find((a) => a.id === id)! : items[i];
+  const [[visible, prior], display] = useState(["", ""]),
+    [failure, markFailed] = useState(""),
+    [retry, again] = useState(0);
+  const target = p?.id;
+  const ready = useCallback(() => {
+    display(([current]) => [target, current]);
+    markFailed("");
+  }, [target]);
+  const failed = useCallback(() => {
+    markFailed(target);
+    run(false);
+  }, [target]);
+  const loading = visible !== target;
+  useEffect(() => {
+    if (!prior) return;
+    const t = setTimeout(() => display(([id]) => [id, ""]), 1900);
+    return () => clearTimeout(t);
+  }, [prior, visible]);
+  const last = items.find((a) => a.id === (loading ? visible : prior));
+  const frame = p && (
+    <>
+      {movie && last && last.id !== target && (
+        <img className="scene prior" src={src(last)} alt="" />
+      )}
+      <div
+        className={loading ? "film waiting" : "film exposed"}
+        key={target + ":" + retry}
+      >
+        <Frame
+          url={src(p)}
+          alt={p.alt}
+          ready={ready}
+          failed={failed}
+          detail={!movie}
+          zoom={zoom}
+          onZoom={() => magnify(!zoom)}
+        />
+      </div>
+      {loading &&
+        (failure === target ? (
+          <div className="focusing failed" role="alert">
+            <span>Photo unavailable</span>
+            <button
+              onClick={() => {
+                markFailed("");
+                again((x) => x + 1);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <ApertureLoader title={p.title} />
+        ))}
+    </>
+  );
   useEffect(() => {
     save(JSON.parse(localStorage.saved || "[]"));
     if (
@@ -75,7 +132,7 @@ export default function Gallery({
     }
     window.addEventListener("keydown", key);
     const t =
-      play && n > 1
+      play && n > 1 && !loading
         ? setTimeout(
             () => go((x) => x + 1),
             (home ? Number(s.slideSeconds) : 6) * 1000,
@@ -85,12 +142,13 @@ export default function Gallery({
       clearTimeout(t);
       window.removeEventListener("keydown", key);
     };
-  }, [n, movie, play, index, home, s.slideSeconds]);
+  }, [n, movie, play, index, home, s.slideSeconds, loading]);
   function card(a: Photo) {
     return (
       <Link key={a.id} href={"/photo/" + a.id}>
         <img loading="lazy" src={src(a, true)} alt={a.alt} />
         <span>{a.title}</span>
+        <PendingPhoto />
       </Link>
     );
   }
@@ -133,13 +191,7 @@ export default function Gallery({
             if (Math.abs(d) > 50) go(i + (d < 0 ? 1 : n - 1));
           }}
         >
-          <img
-            className="scene"
-            key={p.id}
-            src={src(p)}
-            fetchPriority="high"
-            alt={p.alt}
-          />
+          {frame}
           <article key={p.title}>
             <small>
               <em />
@@ -164,6 +216,7 @@ export default function Gallery({
               >
                 {home ? s.heroLabel : "View photograph"}{" "}
                 <ArrowUpRight size={18} />
+                <PendingPhoto />
               </Link>
             )}
           </article>
@@ -216,13 +269,8 @@ export default function Gallery({
         <main>
           {page === "photo" ? (
             <>
-              <div className="viewer" onDoubleClick={() => magnify(!zoom)}>
-                <img
-                  className={zoom ? "zoom" : ""}
-                  alt={p.alt}
-                  src={src(p)}
-                  onClick={() => magnify(!zoom)}
-                />
+              <div className={"viewer " + s.motion}>
+                {frame}
                 <button
                   aria-label="Fullscreen"
                   onClick={(e) =>
@@ -235,10 +283,18 @@ export default function Gallery({
                 </button>
               </div>
               <div className="tools">
-                <Link href={"/photo/" + list[(j + n - 1) % n].id}>
+                <Link
+                  aria-label="Previous photograph"
+                  href={"/photo/" + list[(j + n - 1) % n].id}
+                >
+                  <PendingPhoto />
                   <ArrowLeft />
                 </Link>
-                <Link href={"/photo/" + list[(j + 1) % n].id}>
+                <Link
+                  aria-label="Next photograph"
+                  href={"/photo/" + list[(j + 1) % n].id}
+                >
+                  <PendingPhoto />
                   <ArrowRight />
                 </Link>
                 {s.likes && (

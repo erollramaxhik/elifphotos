@@ -478,3 +478,123 @@ form button:hover {
     transition: none !important;
   }
 }
+.film {
+  display: contents;
+}
+.waiting img {
+  visibility: hidden;
+  animation: none !important;
+}
+.scene.prior {
+  animation: none;
+  z-index: -3;
+}
+.viewer .exposed img {
+  animation: develop 0.65s cubic-bezier(0.18, 0.76, 0.28, 1);
+}
+@keyframes develop {
+  from {
+    clip-path: inset(0 48%);
+    filter: brightness(1.6) blur(5px);
+  }
+  to {
+    clip-path: inset(0);
+    filter: none;
+  }
+}
+.focusing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #ffe0ac;
+  background: radial-gradient(ellipse at center, #08090cc7, transparent 57%);
+  pointer-events: none;
+  animation: meterIn 0.28s ease-out both;
+}
+.focusing svg {
+  width: clamp(76px, 8vw, 120px);
+  height: auto;
+  filter: drop-shadow(0 1px 10px #edc59355);
+}
+.focusing span {
+  font: 10px/1.6 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  text-shadow: 0 1px 5px #000;
+  max-width: 65%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.focusing .ring,
+.focusing .iris {
+  transform-origin: 0 0;
+  animation: focusSpin 3s linear infinite;
+}
+.focusing .iris {
+  animation-direction: reverse;
+  animation-duration: 7s;
+}
+.focusing .iris path {
+  animation: blade 1.65s ease-in-out infinite alternate;
+  transform-origin: 0 -38px;
+}
+@keyframes focusSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes blade {
+  from {
+    transform: rotate(-9deg) translateY(-2px);
+  }
+  to {
+    transform: rotate(18deg) translateY(9px);
+  }
+}
+@keyframes meterIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.focusing.failed button {
+  position: static;
+  pointer-events: auto;
+  border-bottom: 1px solid currentColor;
+}
+a .focusing {
+  position: fixed;
+  z-index: 6;
+  background: #060709a6;
+  backdrop-filter: blur(6px);
+}
+.Minimal .focusing *,
+.viewer.Minimal .exposed img {
+  animation: none;
+}
+@media (max-width: 650px) {
+  .hero > .focusing {
+    padding-bottom: 27vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focusing,
+  .focusing *,
+  .film img {
+    animation: none !important;
+  }
+}
+.focusing .iris path {
+  stroke: #211d19;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.focusing.failed {
+  z-index: 2;
+}

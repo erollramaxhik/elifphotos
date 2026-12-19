@@ -39,7 +39,29 @@ try {
     await click("Next");
     await p.getByText("Highlands", { exact: true }).first().waitFor();
   }
+  await p.route("**/7.jpg", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await p.goto("/");
+  await p.locator(".exposed .scene").waitFor();
+  await click("Next");
+  await p.locator(".focusing").waitFor();
+  assert(await p.locator(".prior").isVisible());
+  await p.waitForTimeout(420);
+  await p.screenshot({ path: "data/loading.jpg" });
+  await p.locator(".exposed .scene").waitFor();
+  assert.equal(
+    await p.locator(".exposed .scene").getAttribute("src"),
+    "/7.jpg",
+  );
+  await p.unroute("**/7.jpg");
   await p.goto("/photo/0");
+  await p.getByLabel("Next photograph").click();
+  await p.waitForURL("**/photo/7");
+  await p.locator(".viewer .exposed img").waitFor();
+  await p.getByLabel("Previous photograph").click();
+  await p.waitForURL("**/photo/0");
   await click("Save");
   await click("Like");
   await p.locator("[aria-label=Like][aria-pressed=true]").waitFor();

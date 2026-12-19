@@ -2,3 +2,4 @@ Next App Router resolves public and admin paths in one optional catch-all. Serve
 
 The optional Supabase adapter in app/cloud.ts uses the publishable key for public reads and the administrator access token for RLS-protected writes and storage. Server actions route to the selected backend. The root audio player persists between public routes and unmounts on studio entry. The soundtrack handler supports byte ranges.
 Studio login uses a same-origin JSON POST to /api/studio/login. Invalid credentials return 401, denied membership returns 403 and throttling returns 429. Only successful authorization sets the HTTP-only session cookie. Other editor operations remain server actions.
+Frame waits for browser image decoding before starting the reveal and slideshow timer. The previous slide is retained during loading and released after the transition. Pending photo navigation shows an aperture with a reduced-motion alternative.
