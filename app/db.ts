@@ -30,6 +30,7 @@ export const defaults = {
   autoplay: "",
   motion: "Balanced",
   slideSeconds: "6",
+  heroLook: "Cinematic",
   slideAuto: "",
   startLabel: "Play",
   heroLabel: "View photograph",

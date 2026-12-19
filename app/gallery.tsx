@@ -26,6 +26,35 @@ const src = (p: Photo, small = false) =>
       : "/" + p.id + ".jpg"
     : "/media/" + p.id + (small ? "?preview=1" : "");
 const num = (i: number) => String(i).padStart(2, "0");
+// Favor colorful midtones. Keep monochrome frames neutral.
+function accent(image: HTMLImageElement) {
+  try {
+    const sample = document.createElement("canvas");
+    sample.width = 32;
+    sample.height = 20;
+    const ctx = sample.getContext("2d")!;
+    ctx.drawImage(image, 0, 0, 32, 20);
+    const { data } = ctx.getImageData(0, 0, 32, 20);
+    let r = 0,
+      g = 0,
+      b = 0,
+      total = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const [x, y, z] = data.subarray(i, i + 3);
+      const weight = Math.max(x, y, z) - Math.min(x, y, z);
+      r += x * weight;
+      g += y * weight;
+      b += z * weight;
+      total += weight;
+    }
+    const peak = Math.max(r, g, b);
+    if (total > 640 * 8 && peak)
+      return [r, g, b].map((v) => Math.round(40 + (215 * v) / peak)).join(" ");
+  } catch {
+    // Canvas reads may be blocked by browser privacy settings.
+  }
+  return "220 232 248";
+}
 export default function Gallery({
   list,
   s,
@@ -74,10 +103,16 @@ export default function Gallery({
     [failure, markFailed] = useState(""),
     [retry, again] = useState(0);
   const target = p?.id;
-  const ready = useCallback(() => {
-    display(([current]) => [target, current]);
-    markFailed("");
-  }, [target]);
+  const hero = useRef<HTMLElement>(null);
+  const ready = useCallback(
+    (image: HTMLImageElement) => {
+      if (home && s.heroLook !== "Natural")
+        hero.current?.style.setProperty("--accent-light", accent(image));
+      display(([current]) => [target, current]);
+      markFailed("");
+    },
+    [target, home, s.heroLook],
+  );
   const failed = useCallback(() => {
     markFailed(target);
     run(false);
@@ -207,6 +242,7 @@ export default function Gallery({
       {movie && p ? (
         <section
           className={"hero " + s.motion}
+          ref={hero}
           onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             const d = e.changedTouches[0].clientX - touch.current;
@@ -214,6 +250,14 @@ export default function Gallery({
           }}
         >
           {frame}
+          {home && visible && s.heroLook !== "Natural" && (
+            <div
+              aria-hidden="true"
+              key={visible}
+              className="heroLight"
+              data-look={s.heroLook}
+            />
+          )}
           <article key={p.title}>
             <small>
               <em />

@@ -804,3 +804,60 @@ form button:hover {
     padding: 5px 9px;
   }
 }
+
+.heroLight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 65% 85% at 95% 22%,
+      rgb(var(--accent-light) / 0.32),
+      transparent 76%
+    ),
+    radial-gradient(ellipse 58% 92% at 0 64%, #10446a70, transparent 85%),
+    radial-gradient(ellipse at 54% 45%, transparent 30%, #050b21a8 100%);
+}
+.heroLight[data-look="Subtle"] {
+  opacity: 0.48;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero:not(.Minimal) .heroLight {
+    animation: illuminate 1s ease-out both;
+  }
+  .hero:not(.Minimal) .heroLight[data-look="Cinematic"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      112deg,
+      transparent 25%,
+      rgb(var(--accent-light) / 0.12) 44%,
+      #fff6df40 49%,
+      #fffdf51a 50%,
+      transparent 52%,
+      rgb(var(--accent-light) / 0.09) 55%,
+      transparent 72%
+    );
+    animation: glint 2.35s 0.12s cubic-bezier(0.25, 0.55, 0.4, 1) both;
+  }
+}
+@keyframes illuminate {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes glint {
+  from {
+    transform: translateX(-90%);
+    opacity: 0;
+  }
+  34% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(85%);
+    opacity: 0;
+  }
+}

@@ -512,6 +512,14 @@ export default function Editor({
               />
             </label>
             <label>
+              Homepage photo treatment
+              <select name="heroLook" defaultValue={s.heroLook}>
+                <option value="Natural">Natural · no effects</option>
+                <option value="Subtle">Subtle · soft color</option>
+                <option value="Cinematic">Cinematic · color and light sweep</option>
+              </select>
+            </label>
+            <label>
               Play icon tooltip
               <input
                 name="startLabel"

@@ -125,7 +125,7 @@ export function Frame({
 }: {
   url: string;
   alt: string;
-  ready: () => void;
+  ready: (image: HTMLImageElement) => void;
   failed: () => void;
   detail: boolean;
   zoom: boolean;
@@ -138,7 +138,7 @@ export function Frame({
     image
       .decode()
       .then(() => {
-        if (active) ready();
+        if (active) ready(image);
       })
       .catch(() => {
         if (active) failed();

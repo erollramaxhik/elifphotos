@@ -17,3 +17,5 @@ In Settings, Homepage slideshow controls automatic start, seconds between photos
 MP4 files up to 20 MB with an AAC soundtrack can also be selected in Music. The browser extracts the primary audio track into M4A and sends only that file on Save music.
 When autoplay is on, a browser that blocks initial sound can start music on the first normal gallery tap, click or navigation key. Manual mute persists. Run node audio-check.mjs with an active autoplay track to test this.
 Use New collection from Library or Collections. In Upload, choose Save drafts to or create a collection without losing queued files. Transfer progress is measured per file. Processing includes storage and database writes. Failed rows can be retried. Stop after this file pauses the queue. A collection becomes public when it contains a published photo.
+
+Studio Settings → Homepage photo treatment controls the homepage only. Cinematic (default) samples the decoded photo locally for a tinted glow and a single light sweep. Minimal motion and reduced motion skip the sweep. Subtle reduces the tint and skips the sweep. Natural disables both. Original files and detail views are unaffected.
