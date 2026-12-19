@@ -15,3 +15,4 @@ Music accepts one active MP3, M4A (AAC), WAV or Ogg file up to 20 MB. Preview, s
 The test suite changes settings and saves test uploads. Run only on an isolated disposable server. Set TEST_URL and ADMIN_PASSWORD for the test process if using a separate server.
 In Settings, Homepage slideshow controls automatic start, seconds between photos (2–120), Play tooltip, and the main button label and action. Automatic start respects reduced motion. The default is manual play at six seconds per slide.
 MP4 files up to 20 MB with an AAC soundtrack can also be selected in Music. The browser extracts the primary audio track into M4A and sends only that file on Save music.
+When autoplay is on, a browser that blocks initial sound can start music on the first normal gallery tap, click or navigation key. Manual mute persists. Run node audio-check.mjs with an active autoplay track to test this.

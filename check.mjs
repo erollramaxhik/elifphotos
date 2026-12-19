@@ -245,10 +245,11 @@ try {
   await visitor.waitForFunction(() =>
     document
       .querySelector(".sound button")
-      ?.textContent.match(/Play music|Sound on/),
+      ?.textContent.match(/Sound ready|Sound on/),
   );
   const play = visitor.getByRole("button", { name: "Play music" });
-  if (await play.isVisible()) await play.click();
+  if (await play.isVisible())
+    await visitor.getByRole("button", { name: "Next", exact: true }).click();
   await visitor.getByRole("button", { name: "Pause music" }).click();
   await visitor.reload();
   await visitor.getByRole("button", { name: "Play music" }).waitFor();

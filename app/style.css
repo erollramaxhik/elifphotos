@@ -753,3 +753,44 @@ form button:hover {
     }
   }
 }
+.musicHint {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  padding: 10px 14px;
+  background: #0b0d10df;
+  color: #faf6ed;
+  border-radius: 6px;
+  font: 12px Arial;
+  animation: rise 0.4s ease-out;
+}
+.sound .musicHint button {
+  padding: 3px 0;
+}
+.musicHint button:last-child {
+  border-left: 1px solid #fff5;
+  padding-left: 12px;
+  color: #efc897;
+}
+@media (max-width: 950px) {
+  .musicHint {
+    right: -45px;
+  }
+}
+@media (max-width: 360px) {
+  .musicHint {
+    font-size: 11px;
+    gap: 6px;
+    padding: 8px;
+  }
+}
+@media (max-height: 480px) {
+  .musicHint {
+    top: 28px;
+    padding: 5px 9px;
+  }
+}

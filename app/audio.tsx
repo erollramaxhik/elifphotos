@@ -56,8 +56,10 @@ export default function Audio({ s }: { s: typeof defaults }) {
     if (admin) return;
     const level = Number(localStorage.musicVolume || s.volume);
     adjust(level);
-    if (s.autoplay && localStorage.musicMuted !== "yes")
+    if (s.autoplay && localStorage.musicMuted !== "yes") {
+      if (player.current) player.current.preload = "auto";
       void start(level, true);
+    }
     return () => {
       if (gain.current) {
         void (gain.current.context as AudioContext).close();
@@ -66,10 +68,51 @@ export default function Audio({ s }: { s: typeof defaults }) {
       set(false);
     };
   }, [admin, s.autoplay, s.volume, start]);
+  useEffect(() => {
+    if (
+      admin ||
+      !blocked ||
+      on ||
+      !s.autoplay ||
+      failed ||
+      localStorage.musicMuted === "yes"
+    )
+      return;
+    function resume(event: Event) {
+      if (!event.isTrusted || localStorage.musicMuted === "yes") return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest(".sound,input,textarea,select")
+      )
+        return;
+      if (
+        event instanceof KeyboardEvent &&
+        (event.repeat ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          !["Enter", " ", "ArrowLeft", "ArrowRight"].includes(event.key))
+      )
+        return;
+      void start(volume, false);
+    }
+    document.addEventListener("click", resume, true);
+    document.addEventListener("keydown", resume, true);
+    document.addEventListener("touchend", resume, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      document.removeEventListener("click", resume, true);
+      document.removeEventListener("keydown", resume, true);
+      document.removeEventListener("touchend", resume, true);
+    };
+  }, [admin, blocked, on, s.autoplay, failed, volume, start]);
   if (admin) return null;
   function toggle() {
     localStorage.musicMuted = on ? "yes" : "no";
     if (on) {
+      prompt(false);
       player.current?.pause();
       const g = gain.current;
       if (g) g.gain.setTargetAtTime(0, g.context.currentTime, 0.12);
@@ -81,10 +124,14 @@ export default function Audio({ s }: { s: typeof defaults }) {
       {s.track && (
         <audio
           ref={player}
-          preload="none"
+          preload={s.autoplay ? "auto" : "none"}
           src={"/soundtrack?v=" + s.track}
           loop={!!s.loop}
           onPause={() => set(false)}
+          onPlaying={() => {
+            set(true);
+            prompt(false);
+          }}
           onEnded={() => set(false)}
         />
       )}
@@ -99,8 +146,22 @@ export default function Audio({ s }: { s: typeof defaults }) {
             <b key={i} style={{ height: h, animationDelay: i * 0.11 + "s" }} />
           ))}
         </i>
-        {on ? "Sound on" : blocked ? "Play music" : "Sound off"}
+        {on ? "Sound on" : blocked ? "Sound ready" : "Sound off"}
       </button>
+      {blocked && !on && !failed && s.autoplay && (
+        <div className="musicHint">
+          <span>Music starts on first interaction</span>
+          <button
+            aria-label="Keep sound off"
+            onClick={() => {
+              localStorage.musicMuted = "yes";
+              prompt(false);
+            }}
+          >
+            Stay muted
+          </button>
+        </div>
+      )}
       {failed && <span role="alert">Audio unavailable</span>}
       {on && (
         <input
