@@ -15,7 +15,7 @@ export async function act(f: FormData) {
   const op = get("op"),
     id = get("id"),
     c = await cookies();
-  if (process.env.DEMO_PREVIEW === "true" && op !== "like")
+  if (!cloud && process.env.DEMO_PREVIEW === "true" && op !== "like")
     return "Administration is disabled in this preview.";
   const opts = {
     httpOnly: true,

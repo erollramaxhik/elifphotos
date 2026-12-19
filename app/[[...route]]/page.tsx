@@ -37,7 +37,7 @@ export default async function Page({ params }: Props) {
     notFound();
   const s = await settings();
   if (page === "admin") {
-    if (process.env.DEMO_PREVIEW === "true") notFound();
+    if (!cloud && process.env.DEMO_PREVIEW === "true") notFound();
     const ok = await admin();
     return (
       <Editor cloud={cloud} ok={ok} list={ok ? await photos(true) : []} s={s} />
