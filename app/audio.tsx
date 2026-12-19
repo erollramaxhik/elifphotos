@@ -138,7 +138,13 @@ export default function Audio({ s }: { s: typeof defaults }) {
       <button
         title={[s.trackTitle, s.credits].filter(Boolean).join(" · ")}
         onClick={toggle}
-        aria-label={on ? "Pause music" : "Play music"}
+        aria-label={
+          on
+            ? "Sound on, Pause music"
+            : blocked
+              ? "Sound ready, Play music"
+              : "Sound off, Play music"
+        }
         aria-pressed={on}
       >
         <i>
@@ -152,7 +158,6 @@ export default function Audio({ s }: { s: typeof defaults }) {
         <div className="musicHint">
           <span>Music starts on first interaction</span>
           <button
-            aria-label="Keep sound off"
             onClick={() => {
               localStorage.musicMuted = "yes";
               prompt(false);

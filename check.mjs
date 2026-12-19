@@ -67,26 +67,26 @@ try {
     await new Promise((r) => setTimeout(r, 900));
     await route.continue();
   });
-  await click("Like");
+  await p.getByRole("button", { name: /^Like,/ }).click();
   await p
-    .locator("[aria-label=Like][aria-pressed=true][aria-busy=true]")
+    .locator("[aria-label^=Like][aria-pressed=true][aria-busy=true]")
     .waitFor({ timeout: 500 });
-  await p.locator("[aria-label=Like][aria-busy=false]").waitFor();
+  await p.locator("[aria-label^=Like][aria-busy=false]").waitFor();
   await p.unroute("**/api/like");
   await p.reload();
   assert.equal(
-    await p.locator("[aria-label=Like]").getAttribute("aria-pressed"),
+    await p.locator("[aria-label^=Like]").getAttribute("aria-pressed"),
     "true",
   );
-  await click("Like");
+  await p.getByRole("button", { name: /^Like,/ }).click();
   await p
-    .locator("[aria-label=Like][aria-pressed=false][aria-busy=false]")
+    .locator("[aria-label^=Like][aria-pressed=false][aria-busy=false]")
     .waitFor();
   await p.route("**/api/like", (route) => route.fulfill({ status: 503 }));
-  await click("Like");
+  await p.getByRole("button", { name: /^Like,/ }).click();
   await p.locator(".likeError").waitFor();
   assert.equal(
-    await p.locator("[aria-label=Like]").getAttribute("aria-pressed"),
+    await p.locator("[aria-label^=Like]").getAttribute("aria-pressed"),
     "false",
   );
   await p.unroute("**/api/like");

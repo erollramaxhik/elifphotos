@@ -42,10 +42,14 @@ export function Like({ photo }: { photo: Photo }) {
       wait(false);
     }
   }
+  const count = Math.max(
+    0,
+    photo.total + Number(liked) - Number(Boolean(photo.liked)),
+  );
   return (
     <div className="reaction">
       <button
-        aria-label="Like"
+        aria-label={"Like, " + count + (count === 1 ? " like" : " likes")}
         aria-pressed={liked}
         aria-busy={pending}
         onClick={toggle}
@@ -53,12 +57,7 @@ export function Like({ photo }: { photo: Photo }) {
         <span key={String(liked)} className="beat">
           <Heart />
         </span>
-        <span aria-live="polite">
-          {Math.max(
-            0,
-            photo.total + Number(liked) - Number(Boolean(photo.liked)),
-          )}
-        </span>
+        <span aria-live="polite">{count}</span>
       </button>
       {error && (
         <span className="likeError" role="alert">

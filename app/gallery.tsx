@@ -465,9 +465,11 @@ export default function Gallery({
                 )
               ) : page === "privacy" ? (
                 <p>
-                  Favorites and volume are stored in this browser. Likes use an
-                  anonymous cookie for one year. Rate limits use short-lived
-                  request identifiers. Administrator sessions last eight hours.
+                  This browser stores your favorites, volume and mute
+                  preference. Likes use a random identifier stored in a cookie
+                  for one year. We use short-lived request records to limit
+                  repeated actions. Studio uses a session cookie that expires
+                  with your sign-in.
                 </p>
               ) : page === "collections" && !id ? (
                 <div className="grid">
