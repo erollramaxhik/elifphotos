@@ -2,7 +2,7 @@
 import { cloud, client, studio, uploadCloud } from "./cloud";
 import { admin, db, settings } from "./db";
 import { cookies, headers } from "next/headers";
-import { randomUUID, createHash, timingSafeEqual } from "crypto";
+import { randomUUID, createHash } from "crypto";
 import sharp from "sharp";
 import exifr from "exifr";
 import { mkdir, writeFile } from "fs/promises";
@@ -23,76 +23,40 @@ export async function act(f: FormData) {
     secure: (await headers()).get("x-forwarded-proto") === "https",
     path: "/",
   };
-  if (op === "login" || op === "like") {
+  if (op === "like") {
     const ip = (await headers()).get("x-real-ip") || "local";
     db.prepare("delete from attempts where t<?").run(Date.now() - 60000);
     if (
       Number(
         db.prepare("select count(*) n from attempts where ip=?").get(ip + op)
           ?.n,
-      ) >= (op === "login" ? 6 : 40)
+      ) >= 40
     )
       return "Please wait one minute.";
     db.prepare("insert into attempts values(?,?)").run(ip + op, Date.now());
-    if (op === "login") {
-      if (cloud) {
-        const { data, error } = await client().auth.signInWithPassword({
-          email: get("email"),
-          password: String(f.get("password") || ""),
-        });
-        if (
-          error ||
-          !data.session ||
-          !(await client(data.session.access_token).rpc("has_studio_access"))
-            .data
-        )
-          return "Invalid credentials or no studio access.";
-        c.set("studio", data.session.access_token, {
-          ...opts,
-          maxAge: data.session.expires_in,
-        });
-        revalidatePath("/", "layout");
-        return "";
-      }
-      const pw = process.env.ADMIN_PASSWORD;
-      const digest = (x: string) => createHash("sha256").update(x).digest();
-      if (
-        !pw ||
-        pw.length < 16 ||
-        !timingSafeEqual(digest(pw), digest(get("password")))
-      )
-        return "Sign-in unavailable or invalid password.";
-      const token = randomUUID();
-      db.prepare("insert into sessions values(?,?)").run(
-        token,
-        Date.now() + 28800000,
-      );
-      c.set("session", token, { ...opts, maxAge: 28800 });
-    } else {
-      if (
-        (await settings()).likes !== "on" ||
-        (!cloud &&
-          !db
-            .prepare("select id from photos where id=? and status='Published'")
-            .get(id))
-      )
-        return "Unavailable";
-      const v = c.get("visitor")?.value || randomUUID();
-      c.set("visitor", v, { ...opts, maxAge: 31536000 });
-      if (cloud) {
-        const { error } = await client().rpc("set_like", {
-          photo_id: id,
-          visitor_id: v,
-          remove_like: !!get("remove"),
-        });
-        if (error) return "Like unavailable.";
-      } else
-        db.prepare(
-          get("remove")
-            ? "delete from likes where photo=? and visitor=?"
-            : "insert or ignore into likes values(?,?)",
-        ).run(id, v);
-    }
+    if (
+      (await settings()).likes !== "on" ||
+      (!cloud &&
+        !db
+          .prepare("select id from photos where id=? and status='Published'")
+          .get(id))
+    )
+      return "Unavailable";
+    const v = c.get("visitor")?.value || randomUUID();
+    c.set("visitor", v, { ...opts, maxAge: 31536000 });
+    if (cloud) {
+      const { error } = await client().rpc("set_like", {
+        photo_id: id,
+        visitor_id: v,
+        remove_like: !!get("remove"),
+      });
+      if (error) return "Like unavailable.";
+    } else
+      db.prepare(
+        get("remove")
+          ? "delete from likes where photo=? and visitor=?"
+          : "insert or ignore into likes values(?,?)",
+      ).run(id, v);
   } else {
     const api = cloud ? await studio() : null;
     if (cloud ? !api : !(await admin())) return "Sign in again.";

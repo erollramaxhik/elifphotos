@@ -48,6 +48,26 @@ try {
   await p.goto("/favorites");
   await p.getByText("Still Waters").waitFor();
   await p.goto("/admin");
+  const endpoint = "**/api/studio/login";
+  await p.route(endpoint, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await p.locator("[name=password]").fill("incorrect-test-value");
+  const failed = p.waitForResponse(endpoint);
+  await click("Sign in");
+  await p.locator(".studioSpinner").waitFor();
+  assert(await p.getByRole("button", { name: "Signing in…" }).isDisabled());
+  await p.screenshot({ path: "data/login-mobile.jpg" });
+  assert.equal((await failed).status(), 401);
+  await p.locator(".gate .alert").waitFor();
+  assert.equal(await p.locator("[name=password]").inputValue(), "");
+  assert.equal(
+    (await p.context().cookies()).some((c) => c.name === "session"),
+    false,
+  );
+  await p.unroute(endpoint);
+  const signedIn = p.waitForResponse(endpoint);
   await p
     .locator("[name=password]")
     .fill(
@@ -55,6 +75,7 @@ try {
         fs.readFileSync(".env.local", "utf8").trim().split("=")[1],
     );
   await click("Sign in");
+  assert.equal((await signedIn).status(), 200);
 
   await p.getByRole("button", { name: "Upload", exact: true }).waitFor();
   for (const [name, width, height] of [

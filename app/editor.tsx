@@ -1,6 +1,6 @@
 "use client";
 import Music from "./music";
-import { Music2 } from "lucide-react";
+import { Music2, LoaderCircle, CircleAlert } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import {
   Aperture,
@@ -100,6 +100,38 @@ export default function Editor({
     warn("");
     notify("");
   }
+  async function login(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const password = form.elements.namedItem("password") as HTMLInputElement;
+    const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+    warn("");
+    wait("Signing in…");
+    try {
+      const response = await fetch("/api/studio/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(30000),
+      });
+      const result = await response.json();
+      if (response.ok) {
+        wait("Opening studio…");
+        window.location.replace("/admin");
+        return;
+      }
+      warn(result.message || "Unable to sign in. Please try again.");
+      if (response.status === 401) {
+        password.value = "";
+        reveal(false);
+        password.focus();
+      }
+    } catch {
+      warn("Unable to reach the studio. Check your connection and try again.");
+    }
+    wait("");
+  }
   async function save(f: FormData) {
     warn("");
     notify("");
@@ -140,7 +172,7 @@ export default function Editor({
           return;
         }
         if (op === "music") notify("Music saved");
-        else if (op === "logout" || op === "login") change(0);
+        else if (op === "logout") change(0);
         else
           notify(
             op === "edit"
@@ -160,13 +192,20 @@ export default function Editor({
   }
   const feedback = error && (
     <div className="alert" role="alert">
+      <CircleAlert aria-hidden="true" />
       {error}
     </div>
   );
   const submit = (op: string, text: string) => (
     <button className="primary" name="op" value={op} disabled={!!busy}>
-      {busy || text}
-      {op === "login" ? <ArrowRight /> : <Check />}
+      <span aria-live="polite">{busy || text}</span>
+      {busy ? (
+        <LoaderCircle className="studioSpinner" aria-hidden="true" />
+      ) : op === "login" ? (
+        <ArrowRight />
+      ) : (
+        <Check />
+      )}
     </button>
   );
   const brand = (
@@ -180,7 +219,13 @@ export default function Editor({
       <div className="studio signin">
         <div className="cover">{brand}</div>
         <div className="gate">
-          <form action={save}>
+          <form
+            method="post"
+            action="/api/studio/login"
+            onSubmit={login}
+            aria-busy={!!busy}
+            onInput={() => warn("")}
+          >
             <LockKeyhole />
             <span className="eyebrow">Private studio</span>
             <h1>Welcome back</h1>
@@ -189,6 +234,8 @@ export default function Editor({
                 Email
                 <input
                   type="email"
+                  readOnly={!!busy}
+                  placeholder="you@example.com"
                   autoComplete="username"
                   required
                   name="email"
@@ -200,6 +247,7 @@ export default function Editor({
               <div className="field">
                 <input
                   autoComplete="current-password"
+                  readOnly={!!busy}
                   required
                   name="password"
                   type={visible ? "text" : "password"}
@@ -208,6 +256,7 @@ export default function Editor({
                 <button
                   type="button"
                   aria-label={visible ? "Hide password" : "Show password"}
+                  disabled={!!busy}
                   onClick={() => reveal(!visible)}
                 >
                   {visible ? <EyeOff /> : <Eye />}

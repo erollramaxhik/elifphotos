@@ -640,3 +640,30 @@ aside .signature {
     padding-bottom: 7px;
   }
 }
+.studio .alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #ff796011;
+  border: 1px solid #ff92763b;
+  border-radius: 8px;
+  color: #ffc2ad;
+}
+.studio .gate .primary:disabled {
+  opacity: 1;
+  background: #ebcfae;
+}
+.studioSpinner {
+  animation: studioSpin 0.8s linear infinite;
+}
+@keyframes studioSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studioSpinner {
+    animation: none;
+  }
+}
