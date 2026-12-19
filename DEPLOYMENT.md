@@ -12,3 +12,9 @@ Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the server environment. Never u
 
 Keep DEMO_PREVIEW=true for the current preview. Changing it requires an intentional rebuild and deployment. Local content is not synchronized. The app still uses SQLite for short-lived throttling.
 When Supabase is configured, DEMO_PREVIEW keeps noindex headers and permits authenticated studio access. Without Supabase the preview still blocks administration.
+
+## Search visibility
+
+Keep DEMO_PREVIEW=true during preview. Both the HTML robots directive and the build-time X-Robots-Tag discourage indexing. Crawling is allowed so that search engines can see noindex. The preview does not advertise the sitemap. /sitemap.xml lists public content from the current catalog, excludes demo IDs and skips empty collections and unconfigured Contact. Archiving photos removes them from the public catalog and sitemap. The numbered sample files remain bundled for Studio and local tests.
+
+After the owner approves launch on the final domain, set SITE_URL to its HTTPS origin, disable DEMO_PREVIEW for production and rebuild. Verify the canonical origin, robots.txt sitemap link, public page headers, Studio noindex and sitemap URLs before submitting to search engines. Keep separate preview deployments in preview mode.
