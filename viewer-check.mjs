@@ -17,10 +17,26 @@ try {
       if (r.failure()?.errorText !== "net::ERR_ABORTED")
         console.log(r.failure());
     });
+    const requests = [];
+    p.on("request", (r) => {
+      if (r.url().includes("/media/")) requests.push(r.url());
+    });
+    await p.goto("/");
+    const scene = p.locator(".exposed .scene");
+    if (await p.locator(".hero").count()) {
+      const url = await scene.evaluate((el) => el.currentSrc);
+      if (url.includes("/media/")) {
+        assert.match(url, /\?preview=(1|stage)$/);
+        assert(requests.every((u) => u.includes("?preview=")));
+      }
+    }
     await p.goto("/explore");
     await p.locator(".grid a").first().click();
     const image = p.locator(".viewer .exposed img");
     await image.waitFor();
+    assert(
+      !(await image.evaluate((el) => el.currentSrc)).includes("?preview="),
+    );
     const tap = async (el) => (width === 390 ? el.tap() : el.click());
     await tap(image);
     assert.equal(

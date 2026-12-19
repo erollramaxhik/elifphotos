@@ -115,7 +115,9 @@ export function Preview({
   );
 }
 export function Frame({
-  url,
+  src: url,
+  srcSet,
+  sizes,
   alt,
   ready,
   failed,
@@ -123,7 +125,9 @@ export function Frame({
   zoom,
   onZoom,
 }: {
-  url: string;
+  src: string;
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   ready: (image: HTMLImageElement) => void;
   failed: () => void;
@@ -150,6 +154,8 @@ export function Frame({
   return (
     <img
       ref={ref}
+      srcSet={srcSet}
+      sizes={sizes}
       src={url}
       alt={alt}
       fetchPriority="high"

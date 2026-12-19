@@ -26,6 +26,16 @@ const src = (p: Photo, small = false) =>
       : "/" + p.id + ".jpg"
     : "/media/" + p.id + (small ? "?preview=1" : "");
 const num = (i: number) => String(i).padStart(2, "0");
+function stage(photo: Photo) {
+  return photo.id.length === 1
+    ? { src: src(photo) }
+    : {
+        src: src(photo) + "?preview=stage",
+        srcSet:
+          src(photo, true) + " 840w, " + src(photo) + "?preview=stage 1920w",
+        sizes: "100vw",
+      };
+}
 // Favor colorful midtones. Keep monochrome frames neutral.
 function accent(image: HTMLImageElement) {
   try {
@@ -127,14 +137,14 @@ export default function Gallery({
   const frame = p && (
     <>
       {movie && last && last.id !== target && (
-        <img className="scene prior" src={src(last)} alt="" />
+        <img className="scene prior" {...stage(last)} alt="" />
       )}
       <div
         className={loading ? "film waiting" : "film exposed"}
         key={target + ":" + retry}
       >
         <Frame
-          url={src(p)}
+          {...(movie ? stage(p) : { src: src(p) })}
           alt={p.alt}
           ready={ready}
           failed={failed}

@@ -19,3 +19,5 @@ When autoplay is on, a browser that blocks initial sound can start music on the 
 Use New collection from Library or Collections. In Upload, choose Save drafts to or create a collection without losing queued files. Transfer progress is measured per file. Processing includes storage and database writes. Failed rows can be retried. Stop after this file pauses the queue. A collection becomes public when it contains a published photo.
 
 Studio Settings → Homepage photo treatment controls the homepage only. Cinematic (default) samples the decoded photo locally for a tinted glow and a single light sweep. Minimal motion and reduced motion skip the sweep. Subtle reduces the tint and skips the sweep. Natural disables both. Original files and detail views are unaffected.
+
+Uploaded photos use on-demand WebP previews for grids and responsive slideshows. The media route caches up to 32 MiB of previews in process memory, rechecks photo access before reuse and supports private ETag revalidation. Cold requests generate previews from the display WebP. Opening a photo loads the high-quality display version (up to 3200 pixels wide). Uploaded source files remain private.
