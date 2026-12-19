@@ -1,7 +1,7 @@
 "use server";
-import { cloud, client, studio, uploadCloud } from "./cloud";
+import { cloud, studio, uploadCloud } from "./cloud";
 import { admin, db, settings } from "./db";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { randomUUID, createHash } from "crypto";
 import sharp from "sharp";
 import exifr from "exifr";
@@ -15,49 +15,9 @@ export async function act(f: FormData) {
   const op = get("op"),
     id = get("id"),
     c = await cookies();
-  if (!cloud && process.env.DEMO_PREVIEW === "true" && op !== "like")
+  if (!cloud && process.env.DEMO_PREVIEW === "true")
     return "Administration is disabled in this preview.";
-  const opts = {
-    httpOnly: true,
-    sameSite: "strict" as const,
-    secure: (await headers()).get("x-forwarded-proto") === "https",
-    path: "/",
-  };
-  if (op === "like") {
-    const ip = (await headers()).get("x-real-ip") || "local";
-    db.prepare("delete from attempts where t<?").run(Date.now() - 60000);
-    if (
-      Number(
-        db.prepare("select count(*) n from attempts where ip=?").get(ip + op)
-          ?.n,
-      ) >= 40
-    )
-      return "Please wait one minute.";
-    db.prepare("insert into attempts values(?,?)").run(ip + op, Date.now());
-    if (
-      (await settings()).likes !== "on" ||
-      (!cloud &&
-        !db
-          .prepare("select id from photos where id=? and status='Published'")
-          .get(id))
-    )
-      return "Unavailable";
-    const v = c.get("visitor")?.value || randomUUID();
-    c.set("visitor", v, { ...opts, maxAge: 31536000 });
-    if (cloud) {
-      const { error } = await client().rpc("set_like", {
-        photo_id: id,
-        visitor_id: v,
-        remove_like: !!get("remove"),
-      });
-      if (error) return "Like unavailable.";
-    } else
-      db.prepare(
-        get("remove")
-          ? "delete from likes where photo=? and visitor=?"
-          : "insert or ignore into likes values(?,?)",
-      ).run(id, v);
-  } else {
+  {
     const api = cloud ? await studio() : null;
     if (cloud ? !api : !(await admin())) return "Sign in again.";
     if (op === "logout") {

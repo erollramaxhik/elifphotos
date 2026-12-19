@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Heart,
   Menu,
   X,
   Bookmark,
@@ -18,7 +17,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import type { Photo, defaults } from "./db";
-import { act } from "./actions";
+import { Like } from "./like";
 const src = (p: Photo, small = false) =>
   p.id.length === 1
     ? small
@@ -297,22 +296,7 @@ export default function Gallery({
                   <PendingPhoto />
                   <ArrowRight />
                 </Link>
-                {s.likes && (
-                  <button
-                    aria-label="Like"
-                    aria-pressed={!!p.liked}
-                    onClick={async () => {
-                      const f = new FormData();
-                      f.set("op", "like");
-                      f.set("id", id);
-                      if (p.liked) f.set("remove", "yes");
-                      set(await act(f));
-                    }}
-                  >
-                    <Heart />
-                    {p.total}
-                  </button>
-                )}
+                {s.likes && <Like key={p.id} photo={p} />}
                 {s.favorites && (
                   <button
                     aria-label="Save"

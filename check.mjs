@@ -63,10 +63,33 @@ try {
   await p.getByLabel("Previous photograph").click();
   await p.waitForURL("**/photo/0");
   await click("Save");
+  await p.route("**/api/like", async (route) => {
+    await new Promise((r) => setTimeout(r, 900));
+    await route.continue();
+  });
   await click("Like");
-  await p.locator("[aria-label=Like][aria-pressed=true]").waitFor();
+  await p
+    .locator("[aria-label=Like][aria-pressed=true][aria-busy=true]")
+    .waitFor({ timeout: 500 });
+  await p.locator("[aria-label=Like][aria-busy=false]").waitFor();
+  await p.unroute("**/api/like");
+  await p.reload();
+  assert.equal(
+    await p.locator("[aria-label=Like]").getAttribute("aria-pressed"),
+    "true",
+  );
   await click("Like");
-  await p.locator("[aria-label=Like][aria-pressed=false]").waitFor();
+  await p
+    .locator("[aria-label=Like][aria-pressed=false][aria-busy=false]")
+    .waitFor();
+  await p.route("**/api/like", (route) => route.fulfill({ status: 503 }));
+  await click("Like");
+  await p.locator(".likeError").waitFor();
+  assert.equal(
+    await p.locator("[aria-label=Like]").getAttribute("aria-pressed"),
+    "false",
+  );
+  await p.unroute("**/api/like");
   await p.goto("/favorites");
   await p.getByText("Still Waters").waitFor();
   await p.goto("/admin");
@@ -185,12 +208,31 @@ try {
   wav.writeUInt16LE(16, 34);
   wav.write("data", 36);
   wav.writeUInt32LE(16000, 40);
-  await p
-    .locator("[name=song]")
-    .setInputFiles({ name: "demo.wav", mimeType: "audio/wav", buffer: wav });
+  await p.locator("[name=song]").setInputFiles(
+    process.env.TEST_MP4 || {
+      name: "demo.wav",
+      mimeType: "audio/wav",
+      buffer: wav,
+    },
+  );
+  await p.getByText(/Audio preview/).waitFor();
+  if (process.env.TEST_MP4)
+    assert.match(
+      await p.locator(".musicPrefs [role=status]").innerText(),
+      /\.m4a/,
+    );
   await p.locator("[name=autoplay]").check();
   await click("Save music");
   await p.getByText("Music saved").waitFor();
+  if (process.env.TEST_MP4) {
+    const audio = await p.request.get("/soundtrack");
+    assert.equal(audio.headers()["content-type"], "audio/mp4");
+    const { format } = await (
+      await import("music-metadata")
+    ).parseBuffer(await audio.body());
+    console.log("Extracted audio", format.codec, format.duration);
+    assert.match(format.codec, /AAC/);
+  }
   await p.screenshot({ path: "data/music.jpg" });
   assert.equal(
     (
