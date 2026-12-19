@@ -1,3 +1,4 @@
+import { cloud } from "../cloud";
 import { photos, settings, admin } from "../db";
 import Gallery from "../gallery";
 import Editor from "../editor";
@@ -9,8 +10,10 @@ export async function generateMetadata({ params }: Props) {
   const p =
     page === "photo" ? (await photos()).find((x) => x.id === id) : undefined;
   return {
-    title: [p?.title || page, settings().name].filter(Boolean).join(" — "),
-    description: p?.alt || settings().tagline,
+    title: [p?.title || page, (await settings()).name]
+      .filter(Boolean)
+      .join(" — "),
+    description: p?.alt || (await settings()).tagline,
     robots: { index: page !== "admin" },
   };
 }
@@ -32,11 +35,13 @@ export default async function Page({ params }: Props) {
     (id && !["photo", "collections"].includes(page))
   )
     notFound();
-  const s = settings();
+  const s = await settings();
   if (page === "admin") {
     if (process.env.DEMO_PREVIEW === "true") notFound();
     const ok = await admin();
-    return <Editor ok={ok} list={ok ? await photos(true) : []} s={s} />;
+    return (
+      <Editor cloud={cloud} ok={ok} list={ok ? await photos(true) : []} s={s} />
+    );
   }
   const list = await photos();
   if (

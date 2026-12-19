@@ -3,7 +3,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const baseURL = "http://127.0.0.1:3211";
+  const baseURL = process.env.TEST_URL || "http://127.0.0.1:3211";
   const p = await browser.newPage({
     baseURL,
     viewport: { width: 1440, height: 900 },
@@ -44,28 +44,111 @@ try {
   await p.goto("/admin");
   await p
     .locator("[name=password]")
-    .fill(fs.readFileSync(".env.local", "utf8").trim().split("=")[1]);
+    .fill(
+      process.env.ADMIN_PASSWORD ||
+        fs.readFileSync(".env.local", "utf8").trim().split("=")[1],
+    );
   await click("Sign in");
-  await p
-    .locator("[name=images]")
-    .setInputFiles({
-      name: "test.jpg",
-      mimeType: "image/jpeg",
-      buffer: await (
-        await import("sharp")
-      )
-        .default("desktop.jpg")
-        .resize(20)
-        .toBuffer(),
-    });
+
+  await p.getByRole("button", { name: "Upload", exact: true }).waitFor();
+  for (const [name, width, height] of [
+    ["studio-mobile", 390, 844],
+    ["studio-desktop", 1440, 900],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForTimeout(300);
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await p.screenshot({ path: "data/" + name + ".jpg" });
+  }
+  await click("Collections");
+  await click("Rename Architecture");
+  await p.locator("[name=collection]").fill("Structures");
+  await click("Save collection");
+  await p.getByRole("button", { name: /Structures.*1 photographs/ }).click();
+  await click("Edit White Space");
+  assert.equal(await p.locator("[name=category]").inputValue(), "Structures");
+  await click("Close");
+  await click("Collections");
+  await click("Rename Structures");
+  await p.locator("[name=collection]").fill("Architecture");
+  await click("Save collection");
+  await p.getByRole("button", { name: "Rename Architecture" }).waitFor();
+  await click("Library");
+  await click("Upload");
+  await p.locator("[name=images]").setInputFiles({
+    name: "test.jpg",
+    mimeType: "image/jpeg",
+    buffer: await (
+      await import("sharp")
+    )
+      .default("desktop.jpg")
+      .resize(20)
+      .toBuffer(),
+  });
   await click("Import photographs");
-  const d = p.locator("details").filter({ hasText: "test.jpg" });
-  await d.locator("summary").first().click();
-  const url = await d.locator("img").first().getAttribute("src");
+  await click("Edit test.jpg");
+  const url = await p.locator("dialog img").getAttribute("src");
   assert.equal((await p.request.get(url)).status(), 200);
+  await p.locator("[name=alt]").fill("Test image");
+  await click("Save photograph");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  await click("Music");
+  const wav = Buffer.alloc(16044);
+  wav.write("RIFF");
+  wav.writeUInt32LE(16036, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(16000, 40);
+  await p
+    .locator("[name=song]")
+    .setInputFiles({ name: "demo.wav", mimeType: "audio/wav", buffer: wav });
+  await p.locator("[name=autoplay]").check();
+  await click("Save music");
+  await p.getByText("Music saved").waitFor();
+  await p.screenshot({ path: "data/music.jpg" });
+  assert.equal(
+    (
+      await p.request.get("/soundtrack", { headers: { Range: "bytes=0-43" } })
+    ).status(),
+    206,
+  );
+  const visitor = await browser.newPage({ baseURL });
+  await visitor.goto("/");
+  await visitor.waitForFunction(() =>
+    document
+      .querySelector(".sound button")
+      ?.textContent.match(/Play music|Sound on/),
+  );
+  const play = visitor.getByRole("button", { name: "Play music" });
+  if (await play.isVisible()) await play.click();
+  await visitor.getByRole("button", { name: "Pause music" }).click();
+  await visitor.reload();
+  await visitor.getByRole("button", { name: "Play music" }).waitFor();
+  await visitor.close();
+  await p.locator("[name=audio]").uncheck();
+  await click("Save music");
+  await p.waitForFunction(
+    () => !document.querySelector("[name=audio]").checked,
+  );
+  await p.waitForTimeout(600);
+  await p.reload();
+  await click("Music");
+  assert.equal(await p.locator("[name=audio]").isChecked(), false);
   await click("Sign out");
   await p.locator("[name=password]").waitFor();
   assert.equal((await p.request.get(url)).status(), 404);
+  assert.equal((await p.request.get("/soundtrack")).status(), 404);
   console.log("passed");
 } finally {
   await browser.close();

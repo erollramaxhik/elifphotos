@@ -7,3 +7,5 @@ Initial local build only.
 5. Likes, bookmarks and synthesized audio implemented. Pending track library and playback preferences.
 6. Exact deduplication implemented. Model-assisted tools pending.
 7. Browser smoke tests started. Full security, accessibility, performance, SEO and deployment audits pending.
+
+Update: redesigned studio, collection rename, track replacement, volume, loop and autoplay controls implemented. Supabase schema applied and public reads tested. Remaining cloud verification includes owner authentication, writes, storage, backup recovery, throttling and deployment.

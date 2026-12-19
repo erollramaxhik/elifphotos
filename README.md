@@ -5,3 +5,11 @@ Local implementation in progress. Use Node 24, npm ci, npm run build, then npm s
 Copy .env.example to .env.local on a new installation and set ADMIN_PASSWORD to a unique random secret of at least 16 characters. Restart after changes. Open /admin to import, enter alt text, choose a collection, set Published and save. Select Homepage for featured work. Archive to remove from listings. Set contact email under Website & collections.
 
 The numbered files in public are samples under the [Unsplash license](https://unsplash.com/license). sources.json lists the image IDs in file order, with source URLs in fetch.cjs. No sample is attributed to Elif. Replace samples before release. See ROADMAP.md for gaps.
+
+## Studio controls
+
+Open /admin on the local server. Library supports search, filtering, display order, likes sorting, multiple uploads and editing. Collections updates photo assignments when a collection is renamed. Settings manages branding and public text.
+
+Music accepts one active MP3, M4A (AAC), WAV or Ogg file up to 20 MB. Preview, supply title and credits, adjust starting volume, looping and autoplay, then save. Visitors can override volume or mute. A blocked autoplay request leaves a play control. Original uploads and replaced tracks stay on disk or in the private bucket. Review storage usage manually.
+
+The test suite changes settings and saves test uploads. Run only on an isolated disposable server. Set TEST_URL and ADMIN_PASSWORD for the test process if using a separate server.

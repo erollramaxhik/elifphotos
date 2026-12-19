@@ -1,3 +1,5 @@
+import { cloud, client, studio, cloudPhotos } from "./cloud";
+import { cache } from "react";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { cookies } from "next/headers";
@@ -20,9 +22,23 @@ export const defaults = {
   likes: "on",
   favorites: "on",
   audio: "on",
+  track: "",
+  trackTitle: "",
+  credits: "",
+  loop: "on",
+  volume: "35",
+  autoplay: "",
   motion: "Balanced",
 };
-export function settings() {
+export const settings = cache(async function settings() {
+  if (cloud) {
+    const { data, error } = await client().from("settings").select("*");
+    if (error) throw Error("Cannot load site settings");
+    return {
+      ...defaults,
+      ...Object.fromEntries(data.map((x) => [x.k, x.v])),
+    } as typeof defaults;
+  }
   return {
     ...defaults,
     ...Object.fromEntries(
@@ -32,7 +48,7 @@ export function settings() {
         .map((x) => [x.k, x.v]),
     ),
   } as typeof defaults;
-}
+});
 const names = [
   "Still Waters",
   "First Light",
@@ -86,14 +102,17 @@ export type Photo = {
   liked: number;
 };
 export async function admin() {
+  if (cloud) return !!(await studio());
   return !!db
     .prepare("select 1 from sessions where token=? and expires>?")
     .get((await cookies()).get("session")?.value || "", Date.now());
 }
 export async function photos(all = false) {
+  if (cloud) return cloudPhotos(all);
   return db
     .prepare(
       `select *, (select count(*) from likes where photo=p.id) total,exists(select 1 from likes where photo=p.id and visitor=?) liked from photos p ${all ? "" : "where status='Published'"} order by rank,rowid desc`,
     )
-    .all((await cookies()).get("visitor")?.value || "").map(row=>({...row})) as Photo[];
+    .all((await cookies()).get("visitor")?.value || "")
+    .map((row) => ({ ...row })) as Photo[];
 }

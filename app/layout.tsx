@@ -1,12 +1,17 @@
 import Audio from "./audio";
 import { settings } from "./db";
 import "./style.css";
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const s = await settings();
   return (
     <html lang="en">
       <body>
         {children}
-        {settings().audio && <Audio />}
+        {s.audio && <Audio key={s.track} s={s} />}
       </body>
     </html>
   );
