@@ -43,7 +43,9 @@ export default async function Page({ params }: Props) {
       <Editor cloud={cloud} ok={ok} list={ok ? await photos(true) : []} s={s} />
     );
   }
-  const list = await photos();
+  const list = ["about", "contact", "privacy"].includes(page)
+    ? []
+    : await photos();
   if (
     (page === "photo" && !list.some((x) => x.id === id)) ||
     (page === "collections" &&

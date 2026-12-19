@@ -222,9 +222,7 @@ export default function Gallery({
               href={x === "Home" ? "/" : "/" + x.toLowerCase()}
             >
               {x}
-              {["Home", "Explore", "Collections"].includes(x) && (
-                <PendingPhoto title={x} />
-              )}
+              <PendingPhoto title={x} />
             </Link>
           ))}
         </nav>
