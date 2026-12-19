@@ -63,6 +63,35 @@ export function Preview({
 }) {
   const [state, set] = useState<"waiting" | "ready" | "failed">("waiting");
   const height = heights[Number(id)];
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const image = ref.current!;
+    let active = true;
+    async function reveal() {
+      try {
+        await image.decode();
+      } catch {
+        if (!image.naturalWidth) {
+          if (active) set("failed");
+          return;
+        }
+      }
+      if (active) set("ready");
+    }
+    function failed() {
+      set("failed");
+    }
+    if (image.complete) void reveal();
+    else {
+      image.addEventListener("load", reveal);
+      image.addEventListener("error", failed);
+    }
+    return () => {
+      active = false;
+      image.removeEventListener("load", reveal);
+      image.removeEventListener("error", failed);
+    };
+  }, [url]);
   return (
     <div
       className={"previewFrame " + state}
@@ -74,19 +103,7 @@ export function Preview({
         src={url}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        onLoad={async (e) => {
-          const image = e.currentTarget;
-          try {
-            await image.decode();
-          } catch {
-            if (!image.naturalWidth) {
-              set("failed");
-              return;
-            }
-          }
-          set("ready");
-        }}
-        onError={() => set("failed")}
+        ref={ref}
       />
       {state === "waiting" && (
         <div aria-hidden="true">
