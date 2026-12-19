@@ -118,7 +118,7 @@ export default function Gallery({
     (image: HTMLImageElement) => {
       if (home && s.heroLook !== "Natural")
         hero.current?.style.setProperty("--accent-light", accent(image));
-      display(([current]) => [target, current]);
+      display((state) => (state[0] === target ? state : [target, state[0]]));
       markFailed("");
     },
     [target, home, s.heroLook],
@@ -134,25 +134,43 @@ export default function Gallery({
     return () => clearTimeout(t);
   }, [prior, visible]);
   const last = items.find((a) => a.id === (loading ? visible : prior));
+  const next =
+    movie && play && n > 1 && !loading ? items[(i + 1) % n] : undefined;
+  // Retain the same image nodes as they move from queued to current to prior.
+  const frames = [p];
+  if (movie && last && last !== p) frames.push(last);
+  if (next && next !== last) frames.push(next);
   const frame = p && (
     <>
-      {movie && last && last.id !== target && (
-        <img className="scene prior" {...stage(last)} alt="" />
-      )}
-      <div
-        className={loading ? "film waiting" : "film exposed"}
-        key={target + ":" + retry}
-      >
-        <Frame
-          {...(movie ? stage(p) : { src: src(p) })}
-          alt={p.alt}
-          ready={ready}
-          failed={failed}
-          detail={!movie}
-          zoom={expanded && zoom}
-          onZoom={expanded ? () => magnify((value) => !value) : undefined}
-        />
-      </div>
+      {frames.map((photo) => (
+        <div
+          className={
+            "film " +
+            (photo === p
+              ? loading
+                ? "waiting"
+                : "exposed"
+              : photo === last
+                ? "previous"
+                : "waiting")
+          }
+          key={photo.id + ":" + retry}
+          data-queued={photo === next || undefined}
+          aria-hidden={photo !== p}
+        >
+          <Frame
+            {...(movie ? stage(photo) : { src: src(photo) })}
+            alt={photo === p ? p.alt : ""}
+            passive={photo !== p}
+            prior={photo === last && photo !== p}
+            ready={ready}
+            failed={failed}
+            detail={!movie}
+            zoom={expanded && zoom}
+            onZoom={expanded ? () => magnify((value) => !value) : undefined}
+          />
+        </div>
+      ))}
       {loading &&
         (failure === target ? (
           <div className="focusing failed" role="alert">
@@ -189,18 +207,37 @@ export default function Gallery({
       if (e.key === "Escape") view("Masonry");
     }
     window.addEventListener("keydown", key);
-    const t =
-      play && n > 1 && !loading
-        ? setTimeout(
-            () => go((x) => x + 1),
-            (home ? Number(s.slideSeconds) : 6) * 1000,
-          )
-        : undefined;
     return () => {
-      clearTimeout(t);
       window.removeEventListener("keydown", key);
     };
-  }, [n, movie, play, index, home, s.slideSeconds, loading]);
+  }, [n, movie]);
+  useEffect(() => {
+    const image =
+      hero.current?.querySelector<HTMLImageElement>("[data-queued] img");
+    if (!next || !image) return;
+    let active = true;
+    const decoded = image.decode().then(
+      () => true,
+      () => false,
+    );
+    const timer = setTimeout(
+      async () => {
+        const ok = await decoded;
+        if (!active) return;
+        if (ok) {
+          display([next.id, target]);
+          if (home && s.heroLook !== "Natural")
+            hero.current?.style.setProperty("--accent-light", accent(image));
+        }
+        go((x) => x + 1);
+      },
+      (home ? Number(s.slideSeconds) : 6) * 1000,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [next, target, home, s.slideSeconds, s.heroLook]);
   function card(a: Photo, position: number) {
     return (
       <Link key={a.id} href={"/photo/" + a.id}>

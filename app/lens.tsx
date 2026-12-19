@@ -116,6 +116,8 @@ export function Preview({
 }
 export function Frame({
   src: url,
+  passive,
+  prior,
   srcSet,
   sizes,
   alt,
@@ -126,6 +128,8 @@ export function Frame({
   onZoom,
 }: {
   src: string;
+  passive: boolean;
+  prior: boolean;
   srcSet?: string;
   sizes?: string;
   alt: string;
@@ -137,6 +141,7 @@ export function Frame({
 }) {
   const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {
+    if (passive) return;
     let active = true;
     const image = ref.current!;
     image
@@ -150,7 +155,7 @@ export function Frame({
     return () => {
       active = false;
     };
-  }, [url, ready, failed]);
+  }, [url, ready, failed, passive]);
   return (
     <img
       ref={ref}
@@ -159,7 +164,9 @@ export function Frame({
       src={url}
       alt={alt}
       fetchPriority="high"
-      className={detail ? (zoom ? "zoom" : "") : "scene"}
+      className={
+        detail ? (zoom ? "zoom" : "") : prior ? "scene prior" : "scene"
+      }
       onClick={detail ? onZoom : undefined}
     />
   );

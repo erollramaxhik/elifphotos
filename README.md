@@ -21,3 +21,5 @@ Use New collection from Library or Collections. In Upload, choose Save drafts to
 Studio Settings → Homepage photo treatment controls the homepage only. Cinematic (default) samples the decoded photo locally for a tinted glow and a single light sweep. Minimal motion and reduced motion skip the sweep. Subtle reduces the tint and skips the sweep. Natural disables both. Original files and detail views are unaffected.
 
 Uploaded photos use on-demand WebP previews for grids and responsive slideshows. The media route caches up to 32 MiB of previews in process memory, rechecks photo access before reuse and supports private ETag revalidation. Cold requests generate previews from the display WebP. Opening a photo loads the high-quality display version (up to 3200 pixels wide). Uploaded source files remain private.
+
+Autoplay queues one responsive slide in the DOM and waits for both image decoding and the configured interval before swapping frames. While a slow request finishes, the current photo stays visible. Manual navigation retains the aperture loader. check.mjs exercises a delayed slide on the disposable database.

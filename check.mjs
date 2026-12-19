@@ -166,12 +166,36 @@ try {
     baseURL,
     reducedMotion: "no-preference",
   });
-  await slides.goto("/");
+  let releaseSlide;
+  const gate = new Promise((resolve) => {
+    releaseSlide = resolve;
+  });
+  let requests = 0;
+  await slides.route("**/7.jpg", async (route) => {
+    requests++;
+    await gate;
+    await route.continue();
+  });
+  await slides.goto("/", { waitUntil: "domcontentloaded" });
   await slides.getByText("Pause slideshow").waitFor({ timeout: 2000 });
+  await slides.locator(".exposed .scene").waitFor();
+  await slides.waitForTimeout(500);
+  assert.equal(requests, 1);
+  const queued = await slides.locator("[data-queued] img").elementHandle();
+  await slides.waitForTimeout(1800);
+  assert.equal(await slides.locator(".hero > .focusing").count(), 0);
+  assert.equal(
+    await slides.locator(".exposed .scene").getAttribute("src"),
+    "/0.jpg",
+  );
+  releaseSlide();
   await slides
     .getByRole("heading", { name: "Highlands" })
     .waitFor({ timeout: 3500 });
+  assert(await queued.evaluate((img) => img.matches(".exposed .scene")));
+  assert.equal(requests, 1);
   await slides.getByText("Pause slideshow").click();
+  await slides.unroute("**/7.jpg");
   await slides.getByTitle("Start show").waitFor();
   await slides.emulateMedia({ reducedMotion: "reduce" });
   await slides.reload();
