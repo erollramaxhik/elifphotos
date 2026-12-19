@@ -138,7 +138,19 @@ try {
   }
   await click("Collections");
   await click("Settings");
-  await p.locator("[name=slideSeconds]").fill("2");
+  const timing = p.locator("[name=slideSeconds]");
+  const look = p.locator("[name=heroLook]");
+  await look.selectOption("Subtle");
+  await timing.fill("8");
+  await click("Save settings");
+  await p.getByText("Settings saved").waitFor();
+  await p.reload();
+  await click("Settings");
+  assert.equal(await timing.inputValue(), "8");
+  assert.equal(await look.inputValue(), "Subtle");
+  // Simulate an older Studio tab that predates the treatment selector.
+  await look.evaluate((select) => select.remove());
+  await timing.fill("2");
   await p.locator("[name=slideAuto]").check();
   await p.locator("[name=heroLabel]").fill("Begin");
   await p.locator("[name=heroTarget]").selectOption("play");
@@ -146,6 +158,10 @@ try {
   await p.screenshot({ path: "data/slideshow-settings.jpg" });
   await click("Save settings");
   await p.getByText("Settings saved").waitFor();
+  await p.reload();
+  await click("Settings");
+  assert.equal(await timing.inputValue(), "2");
+  assert.equal(await look.inputValue(), "Subtle");
   const slides = await browser.newPage({
     baseURL,
     reducedMotion: "no-preference",

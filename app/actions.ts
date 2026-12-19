@@ -89,7 +89,6 @@ export async function act(f: FormData) {
       "motion",
       "slideAuto",
       "slideSeconds",
-      "heroLook",
       "startLabel",
       "heroLabel",
       "heroTarget",
@@ -185,8 +184,13 @@ export async function act(f: FormData) {
     }
     if (op === "settings") {
       const seconds = Number(get("slideSeconds"));
-      if (!["Natural", "Subtle", "Cinematic"].includes(get("heroLook")))
-        return "Choose a homepage photo treatment.";
+      // Older Studio tabs omit this field. Preserve the existing treatment.
+      const look = get("heroLook");
+      if (look) {
+        if (!["Natural", "Subtle", "Cinematic"].includes(look))
+          return "Choose a homepage photo treatment.";
+        settingKeys.push("heroLook");
+      }
       if (!Number.isInteger(seconds) || seconds < 2 || seconds > 120)
         return "Choose a whole number from 2 to 120 seconds.";
       if (
