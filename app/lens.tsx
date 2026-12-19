@@ -129,7 +129,7 @@ export function Frame({
   failed: () => void;
   detail: boolean;
   zoom: boolean;
-  onZoom: () => void;
+  onZoom?: () => void;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {

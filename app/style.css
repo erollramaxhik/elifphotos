@@ -297,7 +297,7 @@ footer {
 }
 .viewer {
   height: 67vh;
-  overflow: auto;
+  overflow: hidden;
   background: black;
   position: relative;
 }
@@ -306,9 +306,19 @@ footer {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  cursor: default;
+}
+.viewer:fullscreen {
+  overflow: auto;
+}
+.viewer:fullscreen img {
   cursor: zoom-in;
 }
-.viewer .zoom {
+.viewer:fullscreen > button {
+  position: fixed;
+  z-index: 2;
+}
+.viewer:fullscreen .zoom {
   width: 200%;
   height: auto;
   cursor: zoom-out;

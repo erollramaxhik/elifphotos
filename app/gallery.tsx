@@ -14,6 +14,7 @@ import {
   Pause,
   Play,
   Maximize,
+  Minimize,
   LayoutGrid,
 } from "lucide-react";
 import type { Photo, defaults } from "./db";
@@ -42,7 +43,20 @@ export default function Gallery({
     [mode, view] = useState("Masonry"),
     [play, run] = useState(false),
     [message, set] = useState(""),
-    [zoom, magnify] = useState(false);
+    [zoom, magnify] = useState(false),
+    [expanded, expand] = useState(false);
+  const viewer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = viewer.current;
+    if (!container) return;
+    function sync() {
+      expand(document.fullscreenElement === container);
+      magnify(false);
+      container?.scrollTo(0, 0);
+    }
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
   const touch = useRef(0);
   const home = page === "home",
     movie = home || mode === "Cinema";
@@ -90,8 +104,8 @@ export default function Gallery({
           ready={ready}
           failed={failed}
           detail={!movie}
-          zoom={zoom}
-          onZoom={() => magnify(!zoom)}
+          zoom={expanded && zoom}
+          onZoom={expanded ? () => magnify((value) => !value) : undefined}
         />
       </div>
       {loading &&
@@ -278,17 +292,17 @@ export default function Gallery({
         <main>
           {page === "photo" ? (
             <>
-              <div className={"viewer " + s.motion}>
+              <div ref={viewer} className={"viewer " + s.motion}>
                 {frame}
                 <button
-                  aria-label="Fullscreen"
+                  aria-label={expanded ? "Exit fullscreen" : "Fullscreen"}
                   onClick={(e) =>
                     document.fullscreenElement
                       ? document.exitFullscreen()
                       : e.currentTarget.parentElement?.requestFullscreen()
                   }
                 >
-                  <Maximize />
+                  {expanded ? <Minimize /> : <Maximize />}
                 </button>
               </div>
               <div className="tools">

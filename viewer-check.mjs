@@ -1,0 +1,55 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const width of [1440, 390]) {
+    const p = await browser.newPage({
+      baseURL: process.env.TEST_URL || "http://127.0.0.1:3211",
+      viewport: { width, height: 844 },
+      hasTouch: width === 390,
+    });
+    p.setDefaultTimeout(9000);
+    p.on("pageerror", console.error);
+    p.on("console", (m) => {
+      if (m.type() === "error") console.error(m.text());
+    });
+    p.on("requestfailed", (r) => {
+      if (r.failure()?.errorText !== "net::ERR_ABORTED")
+        console.log(r.failure());
+    });
+    await p.goto("/explore");
+    await p.locator(".grid a").first().click();
+    const image = p.locator(".viewer .exposed img");
+    await image.waitFor();
+    const tap = async (el) => (width === 390 ? el.tap() : el.click());
+    await tap(image);
+    assert.equal(
+      await image.evaluate((el) => getComputedStyle(el).cursor),
+      "default",
+    );
+    assert.equal(await p.locator(".viewer .zoom").count(), 0);
+    await tap(p.getByLabel("Fullscreen", { exact: true }));
+    const exit = p.getByLabel("Exit fullscreen", { exact: true });
+    await exit.waitFor();
+    await tap(image);
+    await p.locator(".viewer .zoom").waitFor();
+    await tap(exit);
+    await p.getByLabel("Fullscreen", { exact: true }).waitFor();
+    await tap(image);
+    assert.equal(await p.locator(".viewer .zoom").count(), 0);
+    assert(
+      await p
+        .locator(".viewer")
+        .evaluate(
+          (v) =>
+            v.scrollWidth === v.clientWidth &&
+            v.scrollHeight === v.clientHeight,
+        ),
+    );
+    await p.screenshot({ path: "data/fitted-" + width + ".jpg" });
+    console.log(width, "fit, expand, zoom, exit, reset passed");
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}
