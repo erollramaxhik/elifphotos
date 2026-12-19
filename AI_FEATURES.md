@@ -1,0 +1,1 @@
+Exact duplicates of uploaded bytes are detected via SHA-256. EXIF extraction uses an allowlist without GPS. No ML model or external AI transfer is enabled. Review licensing, memory use and explicit opt-in before adding local suggestions.

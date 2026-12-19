@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: elifphotos
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start -- -H 0.0.0.0 -p $PORT
+    healthCheckPath: /
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DEMO_PREVIEW
+        value: "true"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"

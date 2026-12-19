@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env*
+!.env.example
+data/
+*.tsbuildinfo
+proof.jpg
+*.log
+desktop.jpg
+mobile.jpg
+next-env.d.ts
+BRIEF.md

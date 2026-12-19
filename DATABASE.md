@@ -1,0 +1,3 @@
+app/db.ts initializes SQLite tables for photos, likes, sessions, attempts and settings. A composite photo and visitor key prevents repeat likes per cookie. Clearing cookies allows another like. Collection names are comma-separated settings with one category per photo. Renaming requires manual reassignment. Public queries select Published rows only. Sample assets are always public by design.
+
+Stop the app before copying the entire data directory to encrypted offline storage. Restore the directory together on a stopped host, clear sessions, check SQLite integrity and verify private media access before reopening. Backups have not been tested.

@@ -1,0 +1,336 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  Aperture,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Heart,
+  Menu,
+  X,
+  Bookmark,
+  Share2,
+  Pause,
+  Play,
+  Maximize,
+  LayoutGrid,
+} from "lucide-react";
+import type { Photo, defaults } from "./db";
+import { act } from "./actions";
+const src = (p: Photo, small = false) =>
+  p.id.length === 1
+    ? small
+      ? "/t" + p.id + ".webp"
+      : "/" + p.id + ".jpg"
+    : "/media/" + p.id;
+const num = (i: number) => String(i).padStart(2, "0");
+export default function Gallery({
+  list,
+  s,
+  page,
+  id,
+}: {
+  list: Photo[];
+  s: typeof defaults;
+  page: string;
+  id: string;
+}) {
+  const [fav, save] = useState<string[]>([]),
+    [index, go] = useState(0),
+    [menu, open] = useState(false),
+    [mode, view] = useState("Masonry"),
+    [play, run] = useState(false),
+    [message, set] = useState(""),
+    [zoom, magnify] = useState(false);
+  const touch = useRef(0);
+  const home = page === "home",
+    movie = home || mode === "Cinema";
+  const items = home
+    ? list.filter((p) => p.featured)
+    : page === "favorites"
+      ? list.filter((p) => fav.includes(p.id))
+      : page === "collections" && id
+        ? list.filter((p) => p.category === id)
+        : list;
+  const n = items.length,
+    i = index % n || 0,
+    p = page === "photo" ? list.find((a) => a.id === id)! : items[i];
+  useEffect(() => {
+    save(JSON.parse(localStorage.saved || "[]"));
+  }, []);
+  useEffect(() => {
+    if (!movie || !n) return;
+    function key(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === "ArrowRight") go((x) => x + 1);
+      if (e.key === "ArrowLeft") go((x) => x + n - 1);
+      if (e.key === "Escape") view("Masonry");
+    }
+    window.addEventListener("keydown", key);
+    const t = play ? setInterval(() => go((x) => x + 1), 6000) : undefined;
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("keydown", key);
+    };
+  }, [n, movie, play]);
+  function card(a: Photo) {
+    return (
+      <Link key={a.id} href={"/photo/" + a.id}>
+        <img loading="lazy" src={src(a, true)} alt={a.alt} />
+        <span>{a.title}</span>
+      </Link>
+    );
+  }
+  const nav = ["Home", "Explore", "Collections", "About", "Contact"];
+  const j = list.indexOf(p);
+  return (
+    <>
+      <header>
+        <Link className="brand" href="/">
+          <Aperture size={34} strokeWidth={1.45} />
+          {s.name}
+        </Link>
+        <nav className={menu ? "visible" : ""}>
+          {nav.map((x) => (
+            <Link
+              aria-current={page === x.toLowerCase() ? "page" : undefined}
+              key={x}
+              href={x === "Home" ? "/" : "/" + x.toLowerCase()}
+            >
+              {x}
+            </Link>
+          ))}
+        </nav>
+        {s.favorites && (
+          <Link className="favorites" aria-label="Favorites" href="/favorites">
+            <Bookmark size={20} />
+            {fav.length || ""}
+          </Link>
+        )}
+        <button className="menu" aria-label="Menu" onClick={() => open(!menu)}>
+          {menu ? <X /> : <Menu />}
+        </button>
+      </header>
+      {movie && p ? (
+        <section
+          className={"hero " + s.motion}
+          onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            const d = e.changedTouches[0].clientX - touch.current;
+            if (Math.abs(d) > 50) go(i + (d < 0 ? 1 : n - 1));
+          }}
+        >
+          <img
+            className="scene"
+            key={p.id}
+            src={src(p)}
+            fetchPriority="high"
+            alt={p.alt}
+          />
+          <article key={p.title}>
+            <small>
+              <em />
+              {p.category}
+            </small>
+            <h1>{p.title}</h1>
+            <Link className="discover" href={"/photo/" + p.id}>
+              View photograph <ArrowUpRight size={18} />
+            </Link>
+          </article>
+          <div className="deck">
+            <button aria-label="Previous" onClick={() => go(i + n - 1)}>
+              <ArrowLeft />
+            </button>
+            <button aria-label="Next" onClick={() => go(i + 1)}>
+              <ArrowRight />
+            </button>
+            <div className="count">
+              {num(i + 1)}
+              <div>
+                <em style={{ width: ((i + 1) / n) * 100 + "%" }} />
+              </div>
+              {num(n)}
+            </div>
+            <button
+              className="auto"
+              aria-label={play ? "Pause" : "Play"}
+              onClick={() => run(!play)}
+            >
+              {play ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+            <div className="strip">
+              {items.map((a, k) => (
+                <button
+                  key={a.id}
+                  aria-label={a.title}
+                  aria-pressed={i === k}
+                  onClick={() => go(k)}
+                >
+                  <img loading="lazy" src={src(a, true)} alt="" />
+                </button>
+              ))}
+            </div>
+            {home ? (
+              <Link aria-label="Explore gallery" href="/explore">
+                <LayoutGrid />
+              </Link>
+            ) : (
+              <button aria-label="Exit cinema" onClick={() => view("Masonry")}>
+                <X />
+              </button>
+            )}
+          </div>
+        </section>
+      ) : (
+        <main>
+          {page === "photo" ? (
+            <>
+              <div className="viewer" onDoubleClick={() => magnify(!zoom)}>
+                <img
+                  className={zoom ? "zoom" : ""}
+                  alt={p.alt}
+                  src={src(p)}
+                  onClick={() => magnify(!zoom)}
+                />
+                <button
+                  aria-label="Fullscreen"
+                  onClick={(e) =>
+                    document.fullscreenElement
+                      ? document.exitFullscreen()
+                      : e.currentTarget.parentElement?.requestFullscreen()
+                  }
+                >
+                  <Maximize />
+                </button>
+              </div>
+              <div className="tools">
+                <Link href={"/photo/" + list[(j + n - 1) % n].id}>
+                  <ArrowLeft />
+                </Link>
+                <Link href={"/photo/" + list[(j + 1) % n].id}>
+                  <ArrowRight />
+                </Link>
+                {s.likes && (
+                  <button
+                    aria-label="Like"
+                    aria-pressed={!!p.liked}
+                    onClick={async () => {
+                      const f = new FormData();
+                      f.set("op", "like");
+                      f.set("id", id);
+                      if (p.liked) f.set("remove", "yes");
+                      set(await act(f));
+                    }}
+                  >
+                    <Heart />
+                    {p.total}
+                  </button>
+                )}
+                {s.favorites && (
+                  <button
+                    aria-label="Save"
+                    aria-pressed={fav.includes(id)}
+                    onClick={() => {
+                      const a = fav.includes(id)
+                        ? fav.filter((x) => x !== id)
+                        : [...fav, id];
+                      localStorage.saved = JSON.stringify(a);
+                      save(a);
+                    }}
+                  >
+                    <Bookmark />
+                  </button>
+                )}
+                <button
+                  aria-label="Share"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(location.href);
+                    set("Link copied");
+                  }}
+                >
+                  <Share2 />
+                </button>
+                {message}
+              </div>
+              <small>{p.category}</small>
+              <h1>{p.title}</h1>
+              <p>{p.story || p.alt}</p>
+              <p>{p.details}</p>
+              <div className="grid">
+                {list
+                  .filter((a) => a.category === p.category && a !== p)
+                  .map(card)}
+              </div>
+            </>
+          ) : (
+            <>
+              <h1>
+                {id || page}
+                {page === "favorites" ? " / " + n : ""}
+              </h1>
+              {page === "about" ? (
+                <>
+                  <small>{s.tagline}</small>
+                  <p>{s.about}</p>
+                </>
+              ) : page === "contact" ? (
+                s.email ? (
+                  <a href={"mailto:" + s.email}>{s.email}</a>
+                ) : (
+                  <p>Contact information hasn’t been published yet.</p>
+                )
+              ) : page === "privacy" ? (
+                <p>
+                  Favorites and volume are stored in this browser. Likes use an
+                  anonymous cookie for one year. Rate limits use short-lived
+                  request identifiers. Administrator sessions last eight hours.
+                </p>
+              ) : page === "collections" && !id ? (
+                <div className="grid">
+                  {s.categories.split(",").map((x) => {
+                    const a = list.find((z) => z.category === x);
+                    return (
+                      a && (
+                        <Link
+                          key={x}
+                          href={"/collections/" + encodeURIComponent(x)}
+                        >
+                          <img alt={a.alt} src={src(a, true)} />
+                          {x}
+                        </Link>
+                      )
+                    );
+                  })}
+                </div>
+              ) : n ? (
+                <>
+                  <div className="tools">
+                    {["Masonry", "Cinema"].map((x) => (
+                      <button
+                        key={x}
+                        aria-pressed={mode === x}
+                        onClick={() => view(x)}
+                      >
+                        {x}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid">{items.map(card)}</div>
+                </>
+              ) : (
+                <p>No photographs here yet.</p>
+              )}
+            </>
+          )}
+        </main>
+      )}
+      <footer>
+        {(page === "photo" ? [p] : items).some((a) => a.id.length === 1) && (
+          <span>Demo photography · Unsplash</span>
+        )}
+        <Link href="/privacy">Privacy</Link>
+      </footer>
+    </>
+  );
+}

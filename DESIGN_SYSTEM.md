@@ -1,0 +1,1 @@
+Use full-bleed photography with an obsidian shadow at the edges. Set titles in tightly spaced Georgia, navigation in Arial and frame counters in monospace. Use ivory for reading and amber for progress. Keep the image center clear. Replace the thumbnail strip with touch navigation on small screens. Honor reduced motion.
